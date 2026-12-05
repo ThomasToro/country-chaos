@@ -1,0 +1,1 @@
+# clases de pydantic que describer los json, por eje,poo que tra una mutacion 

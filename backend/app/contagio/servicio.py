@@ -1,0 +1,1 @@
+# las reglas: si se puede comprar algo, como cambian los atributos , como se propaga el contagio y demas
