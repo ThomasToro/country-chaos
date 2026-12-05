@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+neo4j
+psycopg[binary]
+redis
+python-dotenv
