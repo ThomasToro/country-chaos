@@ -5,6 +5,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.contagio.router import router as contagio_router
+
 
 
 @asynccontextmanager
@@ -18,6 +20,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+#incluimos el router de contagio
+app.include_router(contagio_router, prefix="/contagio", tags=["contagio"])
 
 
 @app.get("/health")
