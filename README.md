@@ -78,7 +78,21 @@ uvicorn app.main:app --reload
 
 El entorno virtual (`.venv`) hay que activarlo cada vez que abras una terminal nueva para trabajar en el backend.
 
-### 4. Frontend
+
+
+### 4. Cargar el mapa en Neo4j
+
+Con los contenedores arriba y el venv activado, desde `backend/`:
+
+```bash
+python -m scripts.cargar_mapa
+```
+
+Debe imprimir `22` (ciudades) y `138` (rutas). Se puede correr varias veces sin duplicar nada.
+
+> **Ojo:** reinicia `flujo_actual` y `estado` de todas las rutas. No lo corras en medio de una partida.
+
+### 5. Frontend
 
 En otra terminal:
 
@@ -158,7 +172,7 @@ Los drivers de Neo4j, psycopg y redis son síncronos. Los endpoints que consulta
 Siempre desde `backend/` y como módulo, para que funcionen los imports de `app`:
 
 ```bash
-python -m app.comun.conexiones
+python -m scripts.cargar_mapa
 ```
 
 ---
