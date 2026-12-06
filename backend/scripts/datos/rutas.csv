@@ -1,0 +1,70 @@
+Origen,Destino,Tipo,Distancia línea recta (km),Distancia vial (km),Verificada,Notas,Tamaño origen,Tamaño destino,Combinación,Flujo base (personas/día)
+Bogotá,Villavicencio,carretera,80,125,FALSE,,grande,mediana,grande-mediana,12000
+Bogotá,Ibagué,carretera,132,202,FALSE,,grande,mediana,grande-mediana,12000
+Bogotá,Bucaramanga,carretera,288,398,FALSE,,grande,mediana,grande-mediana,12000
+Bogotá,Neiva,carretera,240,315,FALSE,,grande,mediana,grande-mediana,12000
+Bogotá,Manizales,carretera,165,294,FALSE,,grande,mediana,grande-mediana,12000
+Bogotá,Medellín,carretera,239,418,FALSE,,grande,grande,grande-grande,20000
+Medellín,Manizales,carretera,131,222,FALSE,,grande,mediana,grande-mediana,12000
+Medellín,Montería,carretera,280,450,FALSE,,grande,mediana,grande-mediana,12000
+Medellín,Quibdó,carretera,134,226,FALSE,,grande,pequeña,grande-pequeña,2000
+Montería,Cartagena,carretera,188,248,FALSE,,mediana,grande,grande-mediana,12000
+Cartagena,Barranquilla,carretera,98,130,FALSE,,grande,grande,grande-grande,20000
+Barranquilla,Santa Marta,carretera,72,108,FALSE,,grande,mediana,grande-mediana,12000
+Santa Marta,Valledupar,carretera,135,318,FALSE,,mediana,mediana,mediana-mediana,6000
+Valledupar,Bucaramanga,carretera,372,445,FALSE,,mediana,mediana,mediana-mediana,6000
+Bucaramanga,Cúcuta,carretera,110,199,FALSE,,mediana,mediana,mediana-mediana,6000
+Manizales,Pereira,carretera,35,50,FALSE,,mediana,mediana,mediana-mediana,6000
+Pereira,Armenia,carretera,31,46.3,FALSE,,mediana,mediana,mediana-mediana,6000
+Armenia,Ibagué,carretera,51,73.1,FALSE,,mediana,mediana,mediana-mediana,6000
+Pereira,Quibdó,carretera,145,254,FALSE,,mediana,pequeña,mediana-pequeña,1500
+Armenia,Cali,carretera,153,179,FALSE,,mediana,grande,grande-mediana,12000
+Cali,Buenaventura,carretera,73,116,FALSE,,grande,mediana,grande-mediana,12000
+Cali,Popayán,carretera,112,137,FALSE,,grande,mediana,grande-mediana,12000
+Popayán,Pasto,carretera,156,244,FALSE,,mediana,mediana,mediana-mediana,6000
+Pasto,Tumaco,carretera,178,279,FALSE,,mediana,pequeña,mediana-pequeña,1500
+Neiva,Popayán,carretera,157,282,FALSE,,mediana,mediana,mediana-mediana,6000
+Ibagué,Neiva,carretera,168,211,FALSE,,mediana,mediana,mediana-mediana,6000
+Cartagena,Barranquilla,fluvial_maritimo,98,,FALSE,,grande,grande,grande-grande,300
+Barranquilla,Santa Marta,fluvial_maritimo,72,,FALSE,,grande,mediana,grande-mediana,150
+Cartagena,Santa Marta,fluvial_maritimo,169,,FALSE,,grande,mediana,grande-mediana,150
+Buenaventura,Tumaco,fluvial_maritimo,301,,FALSE,,mediana,pequeña,mediana-pequeña,50
+Bogotá,Medellín,vuelo,239,,TRUE,,grande,grande,grande-grande,7000
+Bogotá,Cali,vuelo,307,,TRUE,,grande,grande,grande-grande,7000
+Bogotá,Barranquilla,vuelo,700,,TRUE,,grande,grande,grande-grande,7000
+Bogotá,Cartagena,vuelo,650,,TRUE,,grande,grande,grande-grande,7000
+Bogotá,Cúcuta,vuelo,394,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Bucaramanga,vuelo,288,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Villavicencio,vuelo,80,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Valledupar,vuelo,646,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Santa Marta,vuelo,726,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Ibagué,vuelo,132,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Montería,vuelo,491,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Pereira,vuelo,180,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Manizales,vuelo,165,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Pasto,vuelo,527,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Neiva,vuelo,240,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Popayán,vuelo,378,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Buenaventura,vuelo,341,,TRUE,"Satena, pocas frecuencias semanales",grande,mediana,grande-mediana,1500
+Bogotá,Armenia,vuelo,179,,TRUE,,grande,mediana,grande-mediana,1500
+Bogotá,Tumaco,vuelo,613,,TRUE,,grande,pequeña,grande-pequeña,300
+Bogotá,Quibdó,vuelo,306,,TRUE,,grande,pequeña,grande-pequeña,300
+Bogotá,Leticia,vuelo,1094,,TRUE,,grande,pequeña,grande-pequeña,300
+Medellín,Barranquilla,vuelo,532,,TRUE,,grande,grande,grande-grande,7000
+Medellín,Cartagena,vuelo,461,,TRUE,,grande,grande,grande-grande,7000
+Medellín,Santa Marta,vuelo,576,,TRUE,,grande,mediana,grande-mediana,1500
+Medellín,Cúcuta,vuelo,386,,TRUE,,grande,mediana,grande-mediana,1500
+Medellín,Bucaramanga,vuelo,288,,TRUE,,grande,mediana,grande-mediana,1500
+Medellín,Cali,vuelo,328,,TRUE,,grande,grande,grande-grande,7000
+Medellín,Montería,vuelo,280,,TRUE,,grande,mediana,grande-mediana,1500
+Medellín,Quibdó,vuelo,134,,TRUE,,grande,pequeña,grande-pequeña,300
+Cali,Barranquilla,vuelo,857,,TRUE,,grande,grande,grande-grande,7000
+Cali,Cartagena,vuelo,780,,TRUE,,grande,grande,grande-grande,7000
+Cali,Santa Marta,vuelo,904,,TRUE,,grande,mediana,grande-mediana,1500
+Cali,Pasto,vuelo,262,,TRUE,,grande,mediana,grande-mediana,1500
+Cali,Tumaco,vuelo,308,,TRUE,,grande,pequeña,grande-pequeña,300
+Medellín,Pereira,vuelo,160,,TRUE,Agregada: encontrada en Google Flights,grande,mediana,grande-mediana,1500
+Medellín,Armenia,vuelo,190,,TRUE,Agregada: encontrada en Google Flights,grande,mediana,grande-mediana,1500
+Pereira,Santa Marta,vuelo,733,,TRUE,Agregada: encontrada en Google Flights,mediana,mediana,mediana-mediana,400
+Pereira,Cartagena,vuelo,621,,TRUE,Agregada: encontrada en Google Flights,mediana,grande,grande-mediana,1500
+Bucaramanga,Cartagena,vuelo,447,,TRUE,Agregada: encontrada en Google Flights,mediana,grande,grande-mediana,1500

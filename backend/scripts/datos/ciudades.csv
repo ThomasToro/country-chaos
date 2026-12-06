@@ -1,0 +1,26 @@
+Ciudad,Departamento,Población 2025 (DANE),Altitud (m),Temp. media (°C),Clima,Aeropuerto,Puerto marítimo,Río,Frontera,Latitud,Longitud,En el juego,Agua potable % (CNPV 2018),Área (km²),Densidad (hab/km²),"% población urbana (DANE, proy. 2023)",Tamaño
+Bogotá,Bogotá D.C.,7937898,2640,14,Frío,TRUE,FALSE,,,4.711,-74.072,TRUE,99.5,1776,4469.53716216216,99.6,grande
+Medellín,Antioquia,2634570,1495,22,Templado,TRUE,FALSE,,,6.244,-75.581,TRUE,98.4,380,6933.07894736842,98.39,grande
+Cali,Valle del Cauca,2285099,1018,24,Cálido,TRUE,FALSE,Cauca (cercano),,3.451,-76.532,TRUE,99,619,3691.59773828756,97.98,grande
+Barranquilla,Atlántico,1342818,18,28,Cálido seco,TRUE,TRUE,Magdalena (desembocadura),,10.964,-74.796,TRUE,99,166,8089.26506024096,99.95,grande
+Cartagena,Bolívar,1065881,2,28,Cálido húmedo,TRUE,TRUE,Canal del Dique,,10.391,-75.479,TRUE,93.7,609.1,1749.9277622722,88.54,grande
+Cúcuta,Norte de Santander,815891,320,27,Cálido seco,TRUE,FALSE,,Venezuela,7.894,-72.508,TRUE,94.8,1117,730.430617726052,96.4,mediana
+Bucaramanga,Santander,623881,959,23,Templado,TRUE,FALSE,,,7.119,-73.123,TRUE,94.3,162,3851.11728395062,98.4,mediana
+Villavicencio,Meta,593273,467,26,Cálido húmedo,TRUE,FALSE,,,4.142,-73.627,TRUE,92.3,1328,446.74171686747,91.99,mediana
+Valledupar,Cesar,575225,168,28,Cálido seco,TRUE,FALSE,,,10.464,-73.253,TRUE,88.8,4400,130.732954545455,87.72,mediana
+Santa Marta,Magdalena,566650,6,28,Cálido seco,TRUE,TRUE,,,11.241,-74.199,TRUE,81.6,2393.35,236.760189692272,89.5,mediana
+Ibagué,Tolima,546003,1285,24,Templado,TRUE,FALSE,,,4.438,-75.232,TRUE,96.4,1439,379.432244614316,92.9,mediana
+Montería,Córdoba,531424,18,28,Cálido húmedo,TRUE,FALSE,Sinú,,8.748,-75.881,TRUE,88.4,3141,169.189430117797,77.89,mediana
+Pereira,Risaralda,482824,1411,21,Templado,TRUE,FALSE,,,4.813,-75.696,TRUE,98.5,702,687.783475783476,84.42,mediana
+Manizales,Caldas,459262,2150,17,Frío-templado,TRUE,FALSE,,,5.07,-75.514,TRUE,96.3,571.84,803.13024622272,94.67,mediana
+Pasto,Nariño,415937,2527,13,Frío,TRUE,FALSE,,"Ecuador (cercana, vía Ipiales)",1.214,-77.281,TRUE,98.4,1181,352.190516511431,77.81,mediana
+Neiva,Huila,388229,442,28,Cálido seco,TRUE,FALSE,Magdalena (tramo alto),,2.927,-75.282,TRUE,96.8,1553,249.986477784932,93.36,mediana
+Popayán,Cauca,346403,1760,19,Templado,TRUE,FALSE,,,2.444,-76.614,TRUE,96.1,512,676.568359375,81.89,mediana
+Buenaventura,Valle del Cauca,324644,7,26,Cálido muy húmedo,TRUE,TRUE,,,3.883,-77.031,TRUE,73.2,6078,53.4129647910497,77.25,mediana
+Armenia,Quindío,310817,1551,21,Templado,TRUE,FALSE,,,4.534,-75.681,TRUE,98.9,121.4,2560.27182866557,97.51,mediana
+Tumaco,Nariño,268311,2,26,Cálido muy húmedo,TRUE,TRUE,,Ecuador (cercana),1.807,-78.765,TRUE,31.7,3760,71.3593085106383,33.79,pequeña
+Riohacha,La Guajira,230407,5,28,Cálido semiárido,TRUE,TRUE,,Venezuela (cercana),11.544,-72.907,FALSE,69,,,,pequeña
+Barrancabermeja,Santander,217742,75,28,Cálido húmedo,TRUE,FALSE,Magdalena (puerto fluvial),,7.065,-73.854,FALSE,,,,,pequeña
+Tunja,Boyacá,188945,2782,13,Frío,FALSE,FALSE,,,5.535,-73.367,FALSE,,,,,pequeña
+Quibdó,Chocó,141778,43,27,Cálido muy húmedo,TRUE,FALSE,Atrato,,5.692,-76.658,TRUE,25.2,3337.5,42.4802996254682,85.57,pequeña
+Leticia,Amazonas,53670,96,26,Cálido húmedo (selva),TRUE,FALSE,Amazonas,Brasil y Perú,-4.215,-69.94,TRUE,48.2,5832,9.20267489711934,71.99,pequeña
