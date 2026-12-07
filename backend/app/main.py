@@ -7,6 +7,9 @@ from fastapi import FastAPI
 
 from app.contagio.router import router as contagio_router
 
+from fastapi.middleware.cors import CORSMiddleware
+
+
 
 
 @asynccontextmanager
@@ -20,6 +23,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 #incluimos el router de contagio
 app.include_router(contagio_router, prefix="/contagio", tags=["contagio"])
