@@ -6,7 +6,7 @@
 #aca se convierte a json auntomaticamente 
 #aparece documentado en docs
 
-# Respuesta de GET /contagio/ciudades/total: cuántas ciudades hay cargadas en Neo4jli
+# Respuesta de GET /contagio/ciudades/total: cuántas ciudades hay cargadas en Neo4j
 
 #valida lo que el server responde 
 
@@ -14,4 +14,32 @@ from pydantic import BaseModel
 
 class TotalCiudades(BaseModel):
     total:int
+
+
+class Ciudad(BaseModel):
+    nombre:str
+    altitud_m:int
+    departamento:str
+    es_capital:bool
+    agua_potable_pct:float
+    latitud:float
+    longitud:float
+    poblacion:int
+    temperatura_c:float
+    urbano_pct:float
+
+
+class Ruta(BaseModel):
+    origen:str
+    destino:str
+    tipo:str
+    distancia_km:float
+    flujo_base:int
+    flujo_actual:int
+    estado:str
+
+class Mapa(BaseModel):
+    ciudades: list[Ciudad]
+    rutas: list[Ruta]
+
 
