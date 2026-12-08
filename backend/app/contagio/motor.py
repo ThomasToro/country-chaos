@@ -9,6 +9,12 @@ UMBRAL_CALIDO=24
 REDUCCION_MUERTES_URBANO=0.35
 ESCALA_RAPIDEZ=0.25
 INFECTADOS_INICIALES_PACIENTE_CERO=10
+CLIMA_FAVORABLE={
+    "virus":"frio",
+    "bacteria":"calido",
+    "hongo":"calido",
+    "parasito":"calido"
+}
 
 TABLA = {
     "virus": {
@@ -67,6 +73,39 @@ TABLA = {
 
 estado=None
 
+def clima_ciudad(ciudad):
+    if ciudad["temperatura_c"] < UMBRAL_FRIO:
+        return "frio"
+    elif ciudad["temperatura_c"] < UMBRAL_CALIDO:
+        return "templado"
+    else:
+        return "calido"
+
+def factor_clima(ciudad,agente,atributos):
+    if CLIMA_FAVORABLE[agente]== clima_ciudad(ciudad):
+        castigo=0 
+
+    elif clima_ciudad(ciudad)=="templado":
+        castigo=CASTIGO_CLIMA/2
+
+    else:
+        castigo= CASTIGO_CLIMA
+
+    castigo_final= castigo*(1-atributos["resistencia_ambiental"]/100)
+
+    return 1-castigo_final
+
+def factor_vector(ciudad,atributos):
+    if ciudad["altitud_m"]<ALTITUD_MAXIMA_MOSQUITOS:
+        castigo=0
+    else:
+        castigo= CASTIGO_VECTOR
+
+    castigo_final= castigo*(1-(atributos["resistencia_ambiental"]/100))
+        
+    return 1-castigo_final
+
+
 def iniciar_partida(agente, ciudad_inicial):
 
     global estado
@@ -82,7 +121,7 @@ def iniciar_partida(agente, ciudad_inicial):
             ciudad["muertos"]=0
         else:
             ciudad["sanos"]=ciudad["poblacion"]
-            ciudad["infectados"]=0
+            ciudad["infectados"]=0 
             ciudad["muertos"]=0
 
         ciudades[ciudad["nombre"]] = ciudad
@@ -96,9 +135,11 @@ def iniciar_partida(agente, ciudad_inicial):
 
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
-    iniciar_partida("virus", "Bogotá")
-    print(estado["ciudades"]["Bogotá"])
-    print(estado["atributos"])
+    iniciar_partida("parasito", "Bogotá")
+    atributos = estado["atributos"]
+    for nombre in ["Bogotá", "Leticia"]:
+        ciudad = estado["ciudades"][nombre]
+        print(nombre, clima_ciudad(ciudad), factor_clima(ciudad, "parasito", atributos), factor_vector(ciudad, atributos))
     conexiones.cerrar_conexiones()
     
 
