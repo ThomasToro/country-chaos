@@ -151,7 +151,7 @@ Relaciones:
 
 ---
 
-## 5. Respuesta del país — Responsable: rol 3 — PROVISIONAL
+## 5. Respuesta del país — Responsable: Santiago — PROVISIONAL
 
 > **Convención crítica de nombres de ciudades:** las claves JSON, propiedades y valores fijos (`nivel_alerta`, `tipo_medida`, `codigo`, `tipo_agente`, `estado`) siguen la sección 0 (`snake_case`, sin tildes). En cambio, los **nombres de ciudades** (`nombre`, claves de `modificadores_contagio.por_ciudad`, elementos de `alcance` y texto de `objetivo`) **conservan las tildes exactas** de `:Ciudad.nombre` en Neo4j y `ciudades.csv`: `"Bogotá"`, `"Medellín"`, `"Cúcuta"`, `"Ibagué"`, `"Montería"`, `"Popayán"`, `"Quibdó"`.
 
@@ -413,11 +413,11 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 |---|---|---|---|---|---|
 | GET | `/health` | Thomas | — | `{"neo4j": "ok", "postgres": "ok", "redis": "ok"}` | ACORDADO |
 | GET | `/contagio/ciudades/total` | Thomas | — | `{"total": int}` | ACORDADO (ejemplo) |
-| GET | `/pais/estado` | Rol 3 | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | PROVISIONAL |
-| GET | `/pais/decisiones/{partida_id}` | Rol 3 | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | PROVISIONAL |
-| GET | `/pais/cura/{partida_id}` | Rol 3 | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
-| POST | `/pais/reiniciar` | Rol 3 | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
-| POST | `/pais/evaluar` | Rol 3 | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
+| GET | `/pais/estado` | Santiago | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | PROVISIONAL |
+| GET | `/pais/decisiones/{partida_id}` | Santiago | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | PROVISIONAL |
+| GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
+| POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
+| POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
