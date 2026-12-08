@@ -1,0 +1,124 @@
+# Consultas Cypher del árbol de mutaciones: nodos Mutacion, Atributo y TipoAgente y sus relaciones
+# Todo va con MERGE para poder cargar el árbol varias veces sin duplicar nada
+
+from app.comun import conexiones
+
+BD = "neo4j"
+
+
+def _correr(consulta, **parametros):
+    records, _, _ = conexiones.driver_neo4j.execute_query(
+        consulta, database_=BD, **parametros
+    )
+    return records
+
+
+def crear_restricciones():
+    consultas = [
+        "CREATE CONSTRAINT mutacion_codigo IF NOT EXISTS FOR (m:Mutacion) REQUIRE m.codigo IS UNIQUE",
+        "CREATE CONSTRAINT atributo_nombre IF NOT EXISTS FOR (a:Atributo) REQUIRE a.nombre IS UNIQUE",
+        "CREATE CONSTRAINT tipoagente_nombre IF NOT EXISTS FOR (t:TipoAgente) REQUIRE t.nombre IS UNIQUE",
+        "CREATE CONSTRAINT enfermedad_id IF NOT EXISTS FOR (e:Enfermedad) REQUIRE e.id IS UNIQUE",
+    ]
+    for consulta in consultas:
+        _correr(consulta)
+
+
+def cargar_arbol(datos):
+    _correr(
+        "UNWIND $nombres AS n MERGE (:Atributo {nombre: n})",
+        nombres=datos["atributos"],
+    )
+
+    _correr(
+        "UNWIND $nombres AS n MERGE (:TipoAgente {nombre: n})",
+        nombres=datos["agentes"],
+    )
+
+    _correr(
+        """
+        UNWIND $filas AS r
+        MERGE (m:Mutacion {codigo: r.codigo})
+        SET m.nombre = r.nombre, m.tipo = r.tipo, m.costo_base = r.costo_base
+        """,
+        filas=datos["mutaciones"],
+    )
+
+    _correr(
+        """
+        UNWIND $filas AS r
+        MATCH (m:Mutacion {codigo: r.codigo}), (q:Mutacion {codigo: r.requiere})
+        MERGE (m)-[:REQUIERE]->(q)
+        """,
+        filas=datos["requiere"],
+    )
+
+    _correr(
+        """
+        UNWIND $filas AS r
+        MATCH (m:Mutacion {codigo: r.codigo}), (t:TipoAgente {nombre: r.agente})
+        MERGE (m)-[:APLICA_A]->(t)
+        """,
+        filas=datos["aplica_a"],
+    )
+
+    _correr(
+        """
+        UNWIND $filas AS r
+        MATCH (m:Mutacion {codigo: r.codigo}), (a:Atributo {nombre: r.atributo})
+        MERGE (m)-[x:MODIFICA]->(a)
+        SET x.delta = r.delta
+        """,
+        filas=datos["modifica"],
+    )
+
+    # una sola vez por pareja, sin dirección
+    _correr(
+        """
+        UNWIND $filas AS r
+        MATCH (a:Mutacion {codigo: r.a}), (b:Mutacion {codigo: r.b})
+        MERGE (a)-[:INCOMPATIBLE_CON]-(b)
+        """,
+        filas=datos["incompatibles"],
+    )
+
+
+def contar_arbol():
+    consultas = {
+        "Mutacion": "MATCH (m:Mutacion) RETURN count(m) AS n",
+        "REQUIERE": "MATCH (:Mutacion)-[r:REQUIERE]->(:Mutacion) RETURN count(r) AS n",
+        "APLICA_A": "MATCH (:Mutacion)-[r:APLICA_A]->(:TipoAgente) RETURN count(r) AS n",
+        "MODIFICA": "MATCH (:Mutacion)-[r:MODIFICA]->(:Atributo) RETURN count(r) AS n",
+        "INCOMPATIBLE_CON": "MATCH (:Mutacion)-[r:INCOMPATIBLE_CON]->(:Mutacion) RETURN count(r) AS n",
+    }
+    return {nombre: _correr(c)[0]["n"] for nombre, c in consultas.items()}
+
+
+def contar_por_agente():
+    records = _correr(
+        """
+        MATCH (m:Mutacion)-[:APLICA_A]->(t:TipoAgente)
+        RETURN t.nombre AS agente, m.tipo AS tipo, count(*) AS n
+        """
+    )
+    return [{"agente": r["agente"], "tipo": r["tipo"], "n": r["n"]} for r in records]
+
+
+def obtener_arbol(agente=None):
+    records = _correr(
+        """
+        MATCH (m:Mutacion)
+        WHERE $agente IS NULL OR (m)-[:APLICA_A]->(:TipoAgente {nombre: $agente})
+        RETURN m.codigo AS codigo,
+               m.nombre AS nombre,
+               m.tipo AS tipo,
+               m.costo_base AS costo_base,
+               [(m)-[:REQUIERE]->(q:Mutacion) | q.codigo] AS requiere,
+               [(m)-[:APLICA_A]->(t:TipoAgente) | t.nombre] AS agentes,
+               [(m)-[x:MODIFICA]->(a:Atributo) | {atributo: a.nombre, variacion: x.delta}] AS efectos,
+               [(m)-[:INCOMPATIBLE_CON]-(i:Mutacion) | i.codigo] AS incompatible_con
+        ORDER BY m.codigo
+        """,
+        agente=agente,
+    )
+    return [r.data() for r in records]
