@@ -12,6 +12,7 @@ from app.pais.esquemas import (
     DecisionPais,
     EstadoPais,
     EstadoRuta,
+    HistorialPaisDia,
     MedidaActiva,
     ModificadoresContagio,
     MultiplicadoresContagio,
@@ -1058,14 +1059,45 @@ def evaluar_dia(entrada: PaisInput) -> PaisOutput:
     _estado.muertes_totales_previas = muertes_totales
     _estado.muertes_diarias_previas = muertes_hoy
 
+    cura_redondeada = round(_estado.cura_pct, 2)
+    tasa_redondeada = round(_estado.tasa_cura_diaria, 2)
+    presion_redondeada = round(_estado.presion_social, 2)
+
+    # 8. Persistir historial del día y decisiones en PostgreSQL
+    repositorio.guardar_historial_dia(
+        partida_id=entrada.partida_id,
+        dia=entrada.dia,
+        detectada=_estado.detectada,
+        nivel_alerta=_estado.nivel_alerta,
+        cura_pct=cura_redondeada,
+        presion_social=presion_redondeada,
+    )
+    if decisiones:
+        repositorio.guardar_decisiones(
+            partida_id=entrada.partida_id,
+            decisiones=[d.model_dump() for d in decisiones],
+        )
+
     return PaisOutput(
         detectada=_estado.detectada,
         nivel_alerta=_estado.nivel_alerta,
-        cura_pct=round(_estado.cura_pct, 2),
-        tasa_cura_diaria=round(_estado.tasa_cura_diaria, 2),
-        presion_social=round(_estado.presion_social, 2),
+        cura_pct=cura_redondeada,
+        tasa_cura_diaria=tasa_redondeada,
+        presion_social=presion_redondeada,
         medidas_activas=list(_estado.medidas_activas),
         modificadores_contagio=modificadores,
         rutas_actualizadas=rutas_actualizadas,
         decisiones_dia=decisiones,
     )
+
+
+def obtener_decisiones(partida_id: int, limit: int = 50) -> list[DecisionPais]:
+    """Devuelve el historial de decisiones/noticias del país para una partida."""
+    filas = repositorio.obtener_decisiones(partida_id=partida_id, limit=limit)
+    return [DecisionPais(**fila) for fila in filas]
+
+
+def obtener_historial_cura(partida_id: int) -> list[HistorialPaisDia]:
+    """Devuelve la evolución diaria de cura, alerta y presión social de una partida."""
+    filas = repositorio.obtener_historial_cura(partida_id=partida_id)
+    return [HistorialPaisDia(**fila) for fila in filas]

@@ -140,3 +140,10 @@ class ResumenRutas(BaseModel):
     abierta: int
     restringida: int
     casi_cerrada: int
+
+
+class HistorialPaisDia(BaseModel):
+    dia: int
+    cura_pct: float
+    nivel_alerta: NivelAlerta
+    presion_social: float
