@@ -1,0 +1,46 @@
+id,nombre,tipo,costo_base,efectos,requiere,agentes,incompatible_con
+INF-01,Replicación acelerada,INF,2,infectividad:+10,,virus|bacteria|hongo|parasito,
+INF-02,Contacto reforzado,INF,3,transmision_contacto:+15,INF-01,virus|bacteria|hongo|parasito,
+INF-03,Adaptación urbana,INF,5,infectividad:+15,INF-02,virus|bacteria|hongo|parasito,
+RES-01,Estabilidad ambiental,RES,2,resistencia_ambiental:+10,,virus|bacteria|hongo|parasito,
+RES-02,Tolerancia térmica,RES,3,resistencia_ambiental:+10,RES-01,virus|bacteria|hongo|parasito,
+RES-03,Evasión inmune,RES,4,resistencia_cura:+10,RES-01,virus|bacteria|hongo|parasito,
+LET-01,Daño tisular,LET,3,letalidad:+8,,virus|bacteria|hongo|parasito,
+LET-02,Complicaciones sistémicas,LET,6,letalidad:+12,LET-01,virus|bacteria|hongo|parasito,
+LET-03,Síntomas silenciosos,LET,4,visibilidad:-15,,virus|bacteria|hongo|parasito,
+V-INF-04,Gotículas finas,INF,4,transmision_aire:+20,INF-01,virus,
+V-INF-05,Aerosol persistente,INF,8,transmision_aire:+20|infectividad:+5,V-INF-04,virus,
+V-INF-06,Adaptación a vector,INF,6,transmision_vector:+25,INF-01,virus,
+V-RES-04,Deriva antigénica,RES,6,resistencia_cura:+15,RES-03,virus,
+V-RES-05,Escape a la vacuna,RES,10,resistencia_cura:+20,V-RES-04,virus,
+V-RES-06,Tolerancia al frío,RES,4,resistencia_ambiental:+15,RES-01,virus,
+V-LET-04,Tormenta inflamatoria,LET,8,letalidad:+15|rapidez_sintomas:+10,LET-02,virus,V-LET-05
+V-LET-05,Contagio presintomático,LET,6,visibilidad:-20,LET-03,virus,V-LET-04
+B-INF-04,Biopelícula acuática,INF,4,transmision_agua:+25,INF-01,bacteria,
+B-INF-05,Contaminación de alimentos,INF,7,transmision_agua:+15|infectividad:+10,B-INF-04,bacteria,
+B-INF-06,Bacilo aéreo,INF,6,transmision_aire:+20,INF-01,bacteria,
+B-RES-04,Resistencia a antibióticos básicos,RES,5,resistencia_cura:+15,RES-03,bacteria,
+B-RES-05,Resistencia múltiple (plásmidos),RES,10,resistencia_cura:+25|velocidad_mutacion:+10,B-RES-04,bacteria,
+B-RES-06,Endosporas,RES,6,resistencia_ambiental:+20,RES-02,bacteria,
+B-LET-04,Toxina bacteriana,LET,7,letalidad:+15,LET-01,bacteria,
+B-LET-05,Septicemia,LET,10,letalidad:+15|rapidez_sintomas:+15,B-LET-04,bacteria,B-LET-06
+B-LET-06,Colonización latente,LET,5,visibilidad:-20|rapidez_sintomas:-10,LET-03,bacteria,B-LET-05
+H-INF-04,Liberación de esporas,INF,4,transmision_aire:+20,INF-01,hongo,
+H-INF-05,Colonización del suelo,INF,5,transmision_contacto:+20,INF-01,hongo,
+H-INF-06,Esporas de larga distancia,INF,8,transmision_aire:+20|infectividad:+5,H-INF-04,hongo,
+H-RES-04,Pared de quitina,RES,5,resistencia_ambiental:+20,RES-01,hongo,
+H-RES-05,Bombas de eflujo,RES,7,resistencia_cura:+20,RES-03,hongo,
+H-RES-06,Resistencia antifúngica,RES,11,resistencia_cura:+25,H-RES-05,hongo,
+H-RES-07,Latencia de esporas,RES,6,resistencia_ambiental:+15,H-RES-04,hongo,
+H-LET-04,Invasión sistémica,LET,8,letalidad:+15|rapidez_sintomas:+10,LET-02,hongo,H-LET-05
+H-LET-05,Colonización crónica,LET,5,visibilidad:-25|rapidez_sintomas:-10,LET-03,hongo,H-LET-04
+P-INF-04,Vector ampliado,INF,4,transmision_vector:+20,INF-01,parasito,
+P-INF-05,Vectores múltiples,INF,8,transmision_vector:+25|infectividad:+5,P-INF-04,parasito,
+P-INF-06,Larvas en agua y suelo,INF,5,transmision_agua:+20,INF-01,parasito,
+P-RES-04,Adaptación a la altitud,RES,7,resistencia_ambiental:+25,RES-02,parasito,
+P-RES-05,Resistencia antiparasitaria,RES,7,resistencia_cura:+20,RES-03,parasito,
+P-RES-06,Latencia crónica,RES,8,resistencia_ambiental:+15|resistencia_cura:+10,P-RES-05,parasito,
+P-RES-07,Evasión del control de vectores,RES,6,resistencia_cura:+15,P-INF-04,parasito,
+P-LET-04,Daño crónico de órganos,LET,6,letalidad:+12,LET-01,parasito,
+P-LET-05,Crisis aguda,LET,10,letalidad:+15|rapidez_sintomas:+20,P-LET-04,parasito,P-LET-06
+P-LET-06,Infección oculta,LET,5,visibilidad:-25,LET-03,parasito,P-LET-05
