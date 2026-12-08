@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import dataclass
 
 from app.mutaciones import repositorio 
-from app.mutaciones.esquemas import ResumenCarga, Arbol
+from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraOut, EstadoEnfermedad, MutacionDisponible
 
 RUTA_CSV = Path(__file__).resolve().parents[2] / "scripts" / "datos" / "mutaciones.csv"
 
@@ -14,6 +14,15 @@ ATRIBUTOS = ["infectividad", "transmision_aire", "transmision_agua", "transmisio
 AGENTES = ["virus", "bacteria", "hongo", "parasito"]
 
 TIPOS = {"INF": "infeccion", "RES": "resistencia", "LET": "letalidad"}
+
+# Valores iniciales de cada agente (mismo orden que ATRIBUTOS)
+_BASE = {
+    "virus":    [60, 70, 10, 20, 50, 20, 10, 20, 80, 40, 90],
+    "bacteria": [50, 25, 65, 10, 55, 40, 30, 35, 50, 50, 50],
+    "hongo":    [35, 55, 15, 5, 40, 75, 60, 25, 20, 20, 20],
+    "parasito": [30, 5, 35, 80, 25, 30, 45, 15, 10, 10, 25],
+}
+ATRIBUTOS_BASE = {agente: dict(zip(ATRIBUTOS, valores)) for agente, valores in _BASE.items()}
 
 ATRIBUTO_MIN = 0
 ATRIBUTO_MAX = 100
@@ -69,6 +78,7 @@ def leer_csv() -> dict:
     return{
         "atributos": ATRIBUTOS,
         "agentes": AGENTES,
+        "agentes_base": [{"nombre": a, "atributos": ATRIBUTOS_BASE[a]} for a in AGENTES],     
         "mutaciones": mutaciones,
         "requiere": requiere,
         "aplica_a": aplica_a,
@@ -161,3 +171,53 @@ def validar_compra(codigo: str, disponibles: set[str], puntos_disponibles: int, 
         )
     if puntos_disponibles < costo:
         raise CompraInvalida(f"Puntos insuficientes para {codigo}: cuesta {costo} y tienes {puntos_disponibles}")
+
+class EnfermedadNoEncontrada(LookupError):
+    pass
+
+
+def _leer_enfermedad(enfermedad_id: str):
+    enf = repositorio.obtener_enfermedad(enfermedad_id)
+    if enf is None:
+        raise EnfermedadNoEncontrada(f"No existe la enfermedad {enfermedad_id}")
+
+    faltan = [a for a in ATRIBUTOS if a not in enf["base"]]
+    if faltan:
+        raise RuntimeError(
+            f"El agente {enf['agente']} no tiene atributos base ({', '.join(faltan)}). "
+            "Ejecuta de nuevo POST /mutaciones/arbol/cargar"
+        )
+
+    adquiridas = repositorio.obtener_adquiridas(enfermedad_id)
+    efectos = [(e["atributo"], e["variacion"]) for m in adquiridas for e in m["efectos"]]
+    base = {a: enf["base"][a] for a in ATRIBUTOS}
+    return enf, adquiridas, atributos_actuales(base, efectos)
+
+
+def obtener_estado(enfermedad_id: str) -> EstadoEnfermedad:
+    enf, adquiridas, atributos = _leer_enfermedad(enfermedad_id)
+    return EstadoEnfermedad(
+        id=enf["id"], nombre=enf["nombre"], agente=enf["agente"], puntos=enf["puntos"],
+        atributos=atributos, mutaciones_adquiridas=adquiridas,
+    )
+
+
+def obtener_disponibles(enfermedad_id: str) -> list[MutacionDisponible]:
+    _, _, atributos = _leer_enfermedad(enfermedad_id)
+    velocidad = atributos["velocidad_mutacion"]
+    return [
+        MutacionDisponible(**m, costo_final=costo_final(m["costo_base"], velocidad))
+        for m in repositorio.obtener_disponibles(enfermedad_id)
+    ]
+
+
+def comprar(enfermedad_id: str, codigo: str, dia: int) -> CompraOut:
+    enf, _, atributos = _leer_enfermedad(enfermedad_id)
+    disponibles = {m["codigo"]: m for m in repositorio.obtener_disponibles(enfermedad_id)}
+
+    m = disponibles.get(codigo)
+    costo = costo_final(m["costo_base"], atributos["velocidad_mutacion"]) if m else 0
+
+    validar_compra(codigo, set(disponibles), enf["puntos"], costo)
+    puntos = repositorio.registrar_compra(enfermedad_id, codigo, dia, costo)
+    return CompraOut(codigo=codigo, dia=dia, costo_pagado=costo, puntos_restantes=puntos)
