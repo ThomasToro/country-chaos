@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.contagio.router import router as contagio_router
 from app.mutaciones.router import router as mutaciones_router
+from app.pais.router import router as pais_router
 
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,6 +37,7 @@ app.add_middleware(
 #incluimos el router de contagio
 app.include_router(contagio_router, prefix="/contagio", tags=["contagio"])
 app.include_router(mutaciones_router, prefix="/mutaciones", tags=["mutaciones"])
+app.include_router(pais_router, prefix="/pais", tags=["pais"])
 
 
 @app.get("/health")
