@@ -133,13 +133,46 @@ def iniciar_partida(agente, ciudad_inicial):
         "ciudades":ciudades
     }
 
+    return estado
+
+
+#calcula y devuleve cunatos sanos se contagian HOY en la ciudad
+def contagio_interno(ciudad,agente,atributos):
+    aire= atributos["transmision_aire"] / 100
+    contacto= atributos["transmision_contacto"] / 100
+    agua= atributos["transmision_agua"] / 100
+    vector= atributos["transmision_vector"] / 100
+    urbano= ciudad["urbano_pct"] / 100
+    agua_potable= ciudad["agua_potable_pct"] / 100
+    resultado_factor_vector= factor_vector(ciudad, atributos)
+    infectividad=atributos["infectividad"] / 100
+    resultado_factor_clima=factor_clima(ciudad, agente, atributos)
+
+    canales = aire*urbano+contacto*urbano+agua*(1-agua_potable)+vector*resultado_factor_vector
+    beta= (infectividad*canales*resultado_factor_clima)
+
+    #los nuevos contagios por dia de gente los modelamos con la formula del modelo SIR 
+    nuevos_contagios = beta* ((ciudad["sanos"]*ciudad["infectados"])/(ciudad["sanos"]+ciudad["infectados"]))
+
+    nuevos_contagios= round(nuevos_contagios)
+
+    nuevos_contagios= min(nuevos_contagios, ciudad["sanos"])
+
+    return nuevos_contagios
+
+
+
+
+
+
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
     iniciar_partida("parasito", "Bogotá")
     atributos = estado["atributos"]
-    for nombre in ["Bogotá", "Leticia"]:
-        ciudad = estado["ciudades"][nombre]
-        print(nombre, clima_ciudad(ciudad), factor_clima(ciudad, "parasito", atributos), factor_vector(ciudad, atributos))
+    for agente in ["virus", "parasito"]:
+        iniciar_partida(agente, "Bogotá")
+        ciudad = estado["ciudades"]["Bogotá"]
+        print(agente, contagio_interno(ciudad, agente, estado["atributos"]))
     conexiones.cerrar_conexiones()
     
 
