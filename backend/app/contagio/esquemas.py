@@ -11,6 +11,7 @@
 #valida lo que el server responde 
 
 from pydantic import BaseModel
+from typing import Literal
 
 class TotalCiudades(BaseModel):
     total:int
@@ -41,5 +42,23 @@ class Ruta(BaseModel):
 class Mapa(BaseModel):
     ciudades: list[Ciudad]
     rutas: list[Ruta]
+
+
+class IniciarPartida(BaseModel):
+    agente:Literal["virus","bacteria","hongo","parasito"]
+    ciudad_inicial:str
+
+class EstadoCiudad(BaseModel):
+    nombre:str
+    poblacion:int
+    sanos:int
+    infectados:int
+    muertos:int
+
+class EstadoPartida(BaseModel):
+    dia:int 
+    agente:str
+    atributos:dict[str,int]
+    ciudades:list[EstadoCiudad]
 
 
