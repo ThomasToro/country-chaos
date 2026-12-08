@@ -108,7 +108,7 @@ Referencias para calibrar: Bogotá–Medellín (~101 vuelos diarios, OAG) y Bogo
 | `resistencia_ambiental` | Resistencia | Sobrevivir a clima extremo, altitud y fuera del huésped |
 | `resistencia_cura` | Resistencia | Cuánto frena el avance de la cura y las medidas médicas |
 | `letalidad` | Letalidad | Probabilidad diaria de que un infectado muera |
-| `rapidez_sintomas` | Letalidad | Qué tan rápido enferma y mata |
+| `rapidez_sintomas` | Letalidad | Qué tan rápido avanza la enfermedad hasta resolverse (muerte o recuperación) |
 | `visibilidad` | Letalidad | Qué tan evidente es la enfermedad; alimenta el retraso en la detección |
 | `velocidad_mutacion` | Control | Abarata o encarece las mutaciones (ver fórmula abajo) |
 
@@ -144,10 +144,11 @@ Relaciones:
   El estado de la partida guarda `puntos_ya_otorgados_por_muertes`.
 - **Contagios:** no dan puntos.
 - **Bonos:**
+  - +2 por la primera muerte de la partida.
   - +1 por cada ciudad infectada por primera vez (la ciudad del paciente cero no cuenta). Bogotá también da +1 aquí.
   - +2 por cada tipo de ruta usado por primera vez.
   - +2 cuando una ciudad queda **sin ningún sano** (aniquilada). Si es la capital (Bogotá), +4 (2 por la ciudad + 2 por ser capital).
-- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó sin sanos"); el módulo de puntos hace la cuenta.
+- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó sin sanos", "primera muerte"); el módulo de puntos hace la cuenta.
 
 ---
 
@@ -273,7 +274,7 @@ cura_pct          = min(100.0, max(0.0, cura_pct - penalizacion_mutacion + delta
 En partida real, el motor de contagio llama directamente en Python a `app.pais.servicio.evaluar_dia(entrada: PaisInput) -> PaisOutput` (regla de capas del `README.md`). El módulo mantiene en memoria el estado interno de la partida activa (`detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas`, `dias_bajo_umbral`, `dias_alivio_por_ciudad`, `acciones_pendientes`, `muertes_totales_previas`, `muertes_diarias_previas`, `resistencia_cura_previa`, `ultimo_dia_protesta`).
 
 **Entrada del día (`PaisInput`):**
-> Nota: `velocidad_mutacion` se acepta como campo opcional (por compatibilidad si el motor envía los 11 atributos completos de la sección 2) y no afecta las fórmulas del país.
+> Nota: `atributos_enfermedad` lleva siempre los 11 atributos de la sección 2, incluido `velocidad_mutacion` (obligatorio). El país no lo usa en sus fórmulas: solo afecta el costo de las mutaciones (sección 2).
 
 ```json
 {
@@ -413,6 +414,7 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 |---|---|---|---|---|---|
 | GET | `/health` | Thomas | — | `{"neo4j": "ok", "postgres": "ok", "redis": "ok"}` | ACORDADO |
 | GET | `/contagio/ciudades/total` | Thomas | — | `{"total": int}` | ACORDADO (ejemplo) |
+| GET | `/contagio/mapa` | Thomas | — | `{"ciudades": [...], "rutas": [...]}` (22 ciudades, 138 rutas con `origen` y `destino`) | ACORDADO |
 | GET | `/pais/estado` | Santiago | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | PROVISIONAL |
 | GET | `/pais/decisiones/{partida_id}` | Santiago | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | PROVISIONAL |
 | GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
