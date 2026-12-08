@@ -78,6 +78,16 @@ uvicorn app.main:app --reload
 
 El entorno virtual (`.venv`) hay que activarlo cada vez que abras una terminal nueva para trabajar en el backend.
 
+### 3.1 Crear las tablas
+
+Con los contenedores arriba y el venv activado, desde `backend/`:
+
+```bash
+python -m scripts.crear_tablas
+```
+
+Imprime las 7 tablas de PostgreSQL. Se puede correr varias veces sin borrar ni duplicar nada.
+
 
 
 ### 4. Cargar el mapa en Neo4j

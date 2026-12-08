@@ -384,15 +384,115 @@ Valores permitidos de `tipo_medida`: `"deteccion_brote"`, `"cambio_alerta"`, `"c
 
 ---
 
-## 6. Partidas y PostgreSQL — Responsable: rol 4 — PENDIENTE
+## 6. Partidas y PostgreSQL — Responsable: rol 4 — PROVISIONAL
 
-Tablas y columnas:
+Todas las tablas se crean con un script SQL plano (`CREATE TABLE IF NOT EXISTS`), así que se puede correr varias veces. Los nombres de ciudades conservan las tildes exactas de `:Ciudad.nombre` (ver la convención de la sección 5).
 
-- `jugadores`:
-- `partidas`:
-- `enfermedades`:
-- `historial_ciudad_dia` (sanos, infectados, muertos por ciudad y día):
-- Otras (decisiones del país, puntos, cura…):
+### Reglas generales de la partida
+
+- **Una sola partida `activa` o `pausada` a la vez** (consistente con la sección 1). Antes de crear una partida, el servicio revisa con un `SELECT` que no haya otra; si la hay, responde error.
+- **Id de la enfermedad en Neo4j = `str(partida_id)`.** Ejemplo: la partida `7` tiene el nodo `(:Enfermedad {id: "7"})`. Así hay un solo id que recordar.
+- **Reanudar solo funciona mientras uvicorn siga corriendo**, porque el estado de las ciudades vive en memoria (`motor.estado`) y el del país en `pais.servicio._estado`. Si el servidor se reinicia, al arrancar se pasan a `"perdida"` todas las partidas `activa` o `pausada` y se borra `partida:activa` de Redis. Es una decisión consciente para la demo.
+- **Ranking:** solo partidas `"ganada"`, ordenadas por menos días (`dia_actual ASC`) y, en caso de empate, por la que terminó primero (`terminada_en ASC`). Se hace con un `JOIN` de `partidas`, `jugadores` y `enfermedades`.
+
+### Fin de la partida (definido por el enunciado)
+
+- **Victoria (`"ganada"`):** la suma de `sanos` de todas las ciudades llega a `0`.
+- **Derrota (`"perdida"`):** `cura_pct` llega a `100`.
+- **Quién lo detecta:** el motor, al cerrar cada día, y llama a `partidas.servicio.terminar(partida_id, resultado)`.
+- El endpoint `POST /partidas/{id}/terminar` con `{"resultado"}` se usa para pruebas desde `/docs` y para el botón **"abandonar"** del frontend, que siempre manda `"perdida"`.
+
+### Tabla `jugadores`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `SERIAL` | PK |
+| `nombre` | `TEXT` | `UNIQUE NOT NULL` |
+| `creado_en` | `TIMESTAMP` | `DEFAULT now()` |
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| El jugador se identifica solo por `nombre` | Es una demo local; basta con escribir un nombre al crear la partida (si ya existe, se reutiliza) | Usuarios con contraseña: no aporta nada a la materia y agrega complejidad |
+| `nombre` es `UNIQUE` | El ranking agrupa por jugador sin confundir dos personas con el mismo nombre | Permitir repetidos: el ranking quedaría ambiguo |
+
+### Tabla `partidas`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `SERIAL` | PK |
+| `jugador_id` | `INT NOT NULL` | FK → `jugadores(id)` |
+| `estado` | `TEXT NOT NULL` | `"activa"`, `"pausada"`, `"ganada"`, `"perdida"` (con `CHECK`) |
+| `dia_actual` | `INT NOT NULL` | `DEFAULT 0`; lo actualiza `guardar_dia` |
+| `ciudad_inicial` | `TEXT NOT NULL` | Nombre con tildes, igual que en Neo4j |
+| `creado_en` | `TIMESTAMP` | `DEFAULT now()` |
+| `terminada_en` | `TIMESTAMP NULL` | Se llena al pasar a `"ganada"` o `"perdida"` |
+
+Transiciones de `estado`: `activa → pausada → activa`, y `activa | pausada → ganada | perdida`. Una partida `ganada` o `perdida` ya no cambia.
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| `estado` como texto con `CHECK` | Se lee directo en Adminer y se valida en la base | Tipo `ENUM` de PostgreSQL: más difícil de modificar; números (0, 1, 2…): no se entienden al leer la tabla |
+| `dia_actual` en la partida | El ranking ordena por días sin recorrer el historial | Calcular `MAX(dia)` del historial en cada consulta: más lento y más difícil de explicar |
+| `terminada_en` nulo mientras se juega | Sirve para desempatar el ranking y para saber si la partida terminó | Columna booleana `terminada`: repite lo que ya dice `estado` |
+| La regla de "una sola partida activa o pausada" se valida en el servicio | Es un `SELECT` fácil de leer y de explicar | Índice único parcial en PostgreSQL: correcto, pero más difícil de explicar en la presentación |
+
+### Tabla `enfermedades`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | `SERIAL` | PK |
+| `partida_id` | `INT NOT NULL UNIQUE` | FK → `partidas(id)`; una enfermedad por partida |
+| `nombre` | `TEXT NOT NULL` | El nombre que escribe el jugador |
+| `agente` | `TEXT NOT NULL` | `"virus"`, `"bacteria"`, `"hongo"`, `"parasito"` (con `CHECK`) |
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| Una fila por partida (`partida_id UNIQUE`) | Cada partida tiene exactamente una enfermedad | Reutilizar una enfermedad en varias partidas: no lo pide el juego |
+| Atributos y mutaciones **no** se guardan aquí | Viven en Neo4j (secciones 2 y 3); no se duplican | Copiar los 11 atributos en columnas: dos fuentes de verdad que se desincronizan |
+| El nodo en Neo4j usa `id = str(partida_id)` | Un solo id para PostgreSQL y Neo4j | Usar `enfermedades.id` como id en Neo4j: obliga a manejar dos ids distintos |
+| `agente` vive solo aquí, no en `partidas` | El tipo de agente es propiedad de la enfermedad, no de la partida; es igual que en Neo4j `(:Enfermedad)-[:ES_DE_TIPO]->(:TipoAgente)`. Para el ranking o para listar partidas se hace un `JOIN` `partidas`–`enfermedades` | Guardarlo también en `partidas`: el mismo dato en dos tablas que se pueden desincronizar |
+
+### Tabla `historial_ciudad_dia`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `partida_id` | `INT NOT NULL` | FK → `partidas(id)` |
+| `dia` | `INT NOT NULL` | — |
+| `ciudad` | `TEXT NOT NULL` | Nombre con tildes, igual que en Neo4j |
+| `sanos` | `INT NOT NULL` | — |
+| `infectados` | `INT NOT NULL` | — |
+| `muertos` | `INT NOT NULL` | Acumulados |
+| PK | | `(partida_id, dia, ciudad)` |
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| Una fila por ciudad y día (22 filas por día) | Permite graficar la evolución de cualquier ciudad con un `SELECT` simple | Guardar un JSON con todas las ciudades por día: no se puede consultar con SQL normal |
+| PK compuesta `(partida_id, dia, ciudad)` | Impide guardar dos veces el mismo día; se inserta con `ON CONFLICT ... DO UPDATE` para poder repetir pruebas | Columna `id SERIAL`: permitiría filas duplicadas |
+| `ciudad` como texto, sin FK | Las ciudades viven en Neo4j, no en PostgreSQL | Copiar las ciudades a una tabla de PostgreSQL solo para la FK: duplica el mapa |
+| `INT` para personas | La ciudad más grande (Bogotá) cabe de sobra en un `INT` | `BIGINT`: innecesario |
+
+### Tabla `historial_partida_dia`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `partida_id` | `INT NOT NULL` | FK → `partidas(id)` |
+| `dia` | `INT NOT NULL` | — |
+| `puntos_ganados` | `INT NOT NULL` | Puntos ganados ese día (muertes + bonos, sección 4) |
+| `puntos_disponibles` | `INT NOT NULL` | Saldo al cerrar el día, después de compras |
+| `cura_pct` | `NUMERIC(5,2) NOT NULL` | 0.00 a 100.00 (sección 5.6) |
+| PK | | `(partida_id, dia)` |
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| Tabla aparte para los datos de la partida por día | Puntos y cura son de toda la partida, no de una ciudad | Repetirlos en las 22 filas de `historial_ciudad_dia` |
+| Se guardan `puntos_ganados` y `puntos_disponibles` | Con los dos se ve cuánto ganó y cuánto gastó cada día | Solo el saldo: no se distingue ganancia de gasto |
+| `cura_pct` aquí además de en `historial_pais_dia` | Este historial lo escribe partidas y sirve para la pantalla de fin de partida sin depender del módulo país | Leer siempre de `historial_pais_dia`: acopla partidas al país |
+
+### Pendiente de acordar con el equipo
+
+- **Diana:** función `mutaciones.servicio.crear_enfermedad(enfermedad_id, nombre, agente)` que cree el nodo `:Enfermedad` (con `puntos = 0`) y lo conecte con `:ES_DE_TIPO` a su `:TipoAgente`. Partidas la llamará al crear la partida con `enfermedad_id = str(partida_id)`.
+- **Thomas:** que el motor llame a `partidas.servicio.guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct)` al cerrar cada día. `ciudades` es la lista con `nombre`, `sanos`, `infectados` y `muertos` de cada ciudad. Además, que al cerrar el día revise el fin de la partida (suma de `sanos == 0` → `"ganada"`; `cura_pct >= 100` → `"perdida"`) y llame a `partidas.servicio.terminar(partida_id, resultado)`.
+- **Santiago:** propongo crear sus tablas `decisiones_pais` e `historial_pais_dia` (sección 5.9) en el mismo script SQL, porque tienen FK a `partidas(id)` y deben crearse después de ella.
 
 ---
 
@@ -420,6 +520,11 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 | GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
 | POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
 | POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
+| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `{"id": 7, "jugador": "Ana", "estado": "activa", "dia_actual": 0, "agente": "virus", "ciudad_inicial": "Bogotá", "enfermedad_id": "7"}` — error `409` si ya hay una partida activa o pausada | PROVISIONAL |
+| POST | `/partidas/{id}/pausar` | rol 4 | `id` | `{"id": 7, "estado": "pausada"}` — error `409` si no está `activa` | PROVISIONAL |
+| POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `{"id": 7, "estado": "activa"}` — error `409` si no está `pausada` | PROVISIONAL |
+| POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `{"id": 7, "estado": "ganada", "dia_actual": 42, "terminada_en": "2026-12-08T15:30:00"}` — error `409` si ya terminó. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
+| GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "terminada_en": "2026-12-08T15:30:00"}]` (máximo 10) | PROVISIONAL |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
@@ -431,3 +536,10 @@ Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`
 |---|---|---|---|---|
 | `mapa:rutas:activas` | Lista de rutas `:RUTA` con `estado` y `flujo_actual` leídas por el motor cada día | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
 | `mapa:completo` | JSON completo de ciudades y rutas del mapa (`GET /contagio/mapa`) | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
+| `ranking:top10` | JSON del top 10 de `GET /partidas/ranking` | `60s` | Termina cualquier partida: se borra dentro de `partidas.servicio.terminar()` (`redis.delete`), que lo llaman tanto el endpoint como el motor | Rol 4 |
+| `partida:activa` | `id` de la partida `activa` o `pausada` (texto, ej. `"7"`) | No expira | La partida termina: se borra dentro de `partidas.servicio.terminar()`; o arranca el servidor y se marcan como `"perdida"` las partidas sin terminar (`redis.delete`) | Rol 4 |
+
+Por qué se cachean:
+
+- `ranking:top10`: la pantalla de ranking se abre muchas veces y el resultado cambia solo cuando termina una partida, así que no vale la pena repetir el `JOIN` con `ORDER BY` cada vez.
+- `partida:activa`: casi todas las acciones del juego necesitan saber cuál es la partida en curso; leer una clave de Redis evita un `SELECT` a PostgreSQL en cada día y en cada endpoint.
