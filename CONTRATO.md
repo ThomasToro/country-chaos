@@ -536,8 +536,8 @@ Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`
 |---|---|---|---|---|
 | `mapa:rutas:activas` | Lista de rutas `:RUTA` con `estado` y `flujo_actual` leídas por el motor cada día | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
 | `mapa:completo` | JSON completo de ciudades y rutas del mapa (`GET /contagio/mapa`) | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
-| `ranking:top10` | JSON del top 10 de `GET /partidas/ranking` | `60s` | Termina cualquier partida (`POST /partidas/{id}/terminar`, `redis.delete`) | Rol 4 |
-| `partida:activa` | `id` de la partida `activa` o `pausada` (texto, ej. `"7"`) | No expira | La partida termina, o arranca el servidor y se marcan como `"perdida"` las partidas sin terminar (`redis.delete`) | Rol 4 |
+| `ranking:top10` | JSON del top 10 de `GET /partidas/ranking` | `60s` | Termina cualquier partida: se borra dentro de `partidas.servicio.terminar()` (`redis.delete`), que lo llaman tanto el endpoint como el motor | Rol 4 |
+| `partida:activa` | `id` de la partida `activa` o `pausada` (texto, ej. `"7"`) | No expira | La partida termina: se borra dentro de `partidas.servicio.terminar()`; o arranca el servidor y se marcan como `"perdida"` las partidas sin terminar (`redis.delete`) | Rol 4 |
 
 Por qué se cachean:
 
