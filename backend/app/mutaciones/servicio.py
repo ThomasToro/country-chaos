@@ -2,7 +2,7 @@ import csv
 from pathlib import Path
 
 from app.mutaciones import repositorio 
-from app.mutaciones.esquemas import ResumenCarga
+from app.mutaciones.esquemas import ResumenCarga, Arbol
 
 RUTA_CSV = Path(__file__).resolve().parents[2] / "scripts" / "datos" / "mutaciones.csv"
 
@@ -79,3 +79,7 @@ def cargar_arbol_desde_csv() -> ResumenCarga:
         conteo_reportado=real,
         por_agente=por_agente,
     )
+
+def obtener_arbol(agente: str | None = None) -> Arbol:
+    mutaciones = repositorio.obtener_arbol(agente)
+    return Arbol(mutaciones=mutaciones)

@@ -102,3 +102,23 @@ def contar_por_agente():
         """
     )
     return [{"agente": r["agente"], "tipo": r["tipo"], "n": r["n"]} for r in records]
+
+
+def obtener_arbol(agente=None):
+    records = _correr(
+        """
+        MATCH (m:Mutacion)
+        WHERE $agente IS NULL OR (m)-[:APLICA_A]->(:TipoAgente {nombre: $agente})
+        RETURN m.codigo AS codigo,
+               m.nombre AS nombre,
+               m.tipo AS tipo,
+               m.costo_base AS costo_base,
+               [(m)-[:REQUIERE]->(q:Mutacion) | q.codigo] AS requiere,
+               [(m)-[:APLICA_A]->(t:TipoAgente) | t.nombre] AS agentes,
+               [(m)-[x:MODIFICA]->(a:Atributo) | {atributo: a.nombre, variacion: x.delta}] AS efectos,
+               [(m)-[:INCOMPATIBLE_CON]-(i:Mutacion) | i.codigo] AS incompatible_con
+        ORDER BY m.codigo
+        """,
+        agente=agente,
+    )
+    return [r.data() for r in records]
