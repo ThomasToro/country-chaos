@@ -39,10 +39,12 @@ class AtributosEnfermedad(BaseModel):
     letalidad: float
     rapidez_sintomas: float
     visibilidad: float
-    velocidad_mutacion: float = 0.0
+    velocidad_mutacion: float
 
 
 class CiudadDia(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
     nombre: str
     poblacion: int
     sanos: int
