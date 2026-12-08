@@ -64,6 +64,15 @@ def cargar_arbol(datos):
 
     _correr(
         """
+        UNWIND $filas AS f
+        MATCH (t:TipoAgente {nombre: f.nombre})
+        SET t += f.atributos
+        """,
+        filas=datos["agentes_base"],
+    )
+
+    _correr(
+        """
         UNWIND $filas AS r
         MATCH (m:Mutacion {codigo: r.codigo}), (a:Atributo {nombre: r.atributo})
         MERGE (m)-[x:MODIFICA]->(a)
@@ -122,3 +131,57 @@ def obtener_arbol(agente=None):
         agente=agente,
     )
     return [r.data() for r in records]
+
+def obtener_enfermedad(enfermedad_id):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})-[:ES_DE_TIPO]->(t:TipoAgente)
+        RETURN e.id AS id, e.nombre AS nombre, coalesce(e.puntos, 0) AS puntos,
+               t.nombre AS agente, properties(t) AS base
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return records[0].data() if records else None
+
+
+def obtener_adquiridas(enfermedad_id):
+    records = _correr(
+        """
+        MATCH (:Enfermedad {id: $enfermedad_id})-[q:ADQUIRIO]->(m:Mutacion)
+        RETURN m.codigo AS codigo, m.nombre AS nombre, q.dia AS dia, q.costo_pagado AS costo_pagado,
+               [(m)-[x:MODIFICA]->(a:Atributo) | {atributo: a.nombre, variacion: x.delta}] AS efectos
+        ORDER BY q.dia, m.codigo
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return [r.data() for r in records]
+
+
+def obtener_disponibles(enfermedad_id):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})-[:ES_DE_TIPO]->(:TipoAgente)<-[:APLICA_A]-(m:Mutacion)
+        WHERE NOT (e)-[:ADQUIRIO]->(m)
+          AND NOT EXISTS { MATCH (m)-[:REQUIERE]->(r:Mutacion) WHERE NOT (e)-[:ADQUIRIO]->(r) }
+          AND NOT EXISTS { MATCH (m)-[:INCOMPATIBLE_CON]-(inc:Mutacion) WHERE (e)-[:ADQUIRIO]->(inc) }
+        RETURN m.codigo AS codigo, m.nombre AS nombre, m.tipo AS tipo, m.costo_base AS costo_base,
+               [(m)-[x:MODIFICA]->(a:Atributo) | {atributo: a.nombre, variacion: x.delta}] AS efectos
+        ORDER BY m.codigo
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return [r.data() for r in records]
+
+
+def registrar_compra(enfermedad_id, codigo, dia, costo):
+    # ON CREATE evita cobrar dos veces si la compra se repite
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id}), (m:Mutacion {codigo: $codigo})
+        MERGE (e)-[q:ADQUIRIO]->(m)
+          ON CREATE SET q.dia = $dia, q.costo_pagado = $costo, e.puntos = e.puntos - $costo
+        RETURN e.puntos AS puntos
+        """,
+        enfermedad_id=enfermedad_id, codigo=codigo, dia=dia, costo=costo,
+    )
+    return records[0]["puntos"]

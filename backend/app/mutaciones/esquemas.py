@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class ResumenCarga(BaseModel):
     cumple_criterios: bool
@@ -22,3 +22,40 @@ class MutacionArbol(BaseModel):
 
 class Arbol(BaseModel):
     mutaciones: list[MutacionArbol]
+
+class MutacionDisponible(BaseModel):
+    codigo: str
+    nombre: str
+    tipo: str
+    costo_base: int
+    costo_final: int
+    efectos: list[Efecto]
+
+
+class MutacionAdquirida(BaseModel):
+    codigo: str
+    nombre: str
+    dia: int
+    costo_pagado: int
+    efectos: list[Efecto]
+
+
+class EstadoEnfermedad(BaseModel):
+    id: str
+    nombre: str
+    agente: str
+    puntos: int
+    atributos: dict[str, int]
+    mutaciones_adquiridas: list[MutacionAdquirida]
+
+
+class CompraIn(BaseModel):
+    codigo: str
+    dia: int = Field(ge=0)
+
+
+class CompraOut(BaseModel):
+    codigo: str
+    dia: int
+    costo_pagado: int
+    puntos_restantes: int
