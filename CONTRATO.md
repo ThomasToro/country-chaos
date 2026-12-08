@@ -108,7 +108,7 @@ Referencias para calibrar: Bogotá–Medellín (~101 vuelos diarios, OAG) y Bogo
 | `resistencia_ambiental` | Resistencia | Sobrevivir a clima extremo, altitud y fuera del huésped |
 | `resistencia_cura` | Resistencia | Cuánto frena el avance de la cura y las medidas médicas |
 | `letalidad` | Letalidad | Probabilidad diaria de que un infectado muera |
-| `rapidez_sintomas` | Letalidad | Qué tan rápido enferma y mata |
+| `rapidez_sintomas` | Letalidad | Qué tan rápido avanza la enfermedad hasta resolverse (muerte o recuperación) |
 | `visibilidad` | Letalidad | Qué tan evidente es la enfermedad; alimenta el retraso en la detección |
 | `velocidad_mutacion` | Control | Abarata o encarece las mutaciones (ver fórmula abajo) |
 
@@ -144,18 +144,243 @@ Relaciones:
   El estado de la partida guarda `puntos_ya_otorgados_por_muertes`.
 - **Contagios:** no dan puntos.
 - **Bonos:**
+  - +2 por la primera muerte de la partida.
   - +1 por cada ciudad infectada por primera vez (la ciudad del paciente cero no cuenta). Bogotá también da +1 aquí.
   - +2 por cada tipo de ruta usado por primera vez.
   - +2 cuando una ciudad queda **sin ningún sano** (aniquilada). Si es la capital (Bogotá), +4 (2 por la ciudad + 2 por ser capital).
-- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó sin sanos"); el módulo de puntos hace la cuenta.
+- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó sin sanos", "primera muerte"); el módulo de puntos hace la cuenta.
 
 ---
 
-## 5. Respuesta del país — Responsable: rol 3 — PENDIENTE
+## 5. Respuesta del país — Responsable: Santiago — PROVISIONAL
 
-- Niveles de alerta y qué los activa:
-- **Entrada del módulo** (qué datos del estado del día recibe):
-- **Salida del módulo** (formato de una decisión: tipo de medida, ruta o ciudad afectada, día, motivo, texto de la noticia):
+> **Convención crítica de nombres de ciudades:** las claves JSON, propiedades y valores fijos (`nivel_alerta`, `tipo_medida`, `codigo`, `tipo_agente`, `estado`) siguen la sección 0 (`snake_case`, sin tildes). En cambio, los **nombres de ciudades** (`nombre`, claves de `modificadores_contagio.por_ciudad`, elementos de `alcance` y texto de `objetivo`) **conservan las tildes exactas** de `:Ciudad.nombre` en Neo4j y `ciudades.csv`: `"Bogotá"`, `"Medellín"`, `"Cúcuta"`, `"Ibagué"`, `"Montería"`, `"Popayán"`, `"Quibdó"`.
+
+### 5.1 Retraso en la detección (`desapercibido` → `bajo_riesgo`)
+
+Mientras `detectada == false`, al cierre de cada día se evalúa `random.random() < P_det`:
+
+- **Techo de emergencia (detección forzada):** si `muertes_totales >= 500` o `(infectados_totales / poblacion_total) >= 0.05`, entonces `P_det = 1.0`.
+- **Si no hay casos (`infectados_totales == 0` y `muertes_totales == 0`):** `P_det = 0.0`.
+- **Caso general:**
+
+```text
+P_det = min(
+    1.0,
+    0.002 + (
+        (visibilidad / 100) * (0.5 + 0.5 * (rapidez_sintomas / 100)) * (infectados_totales / poblacion_total) * 12
+        + (muertes_totales / 800)
+    ) * factor_ciudad
+)
+```
+
+- **Probabilidad base (`0.002`):** fuera del paréntesis multiplicado por `factor_ciudad`; si `visibilidad == 0` y `muertes_totales == 0`, la probabilidad diaria de descubrimiento incidental en laboratorio es exactamente `0.2%`.
+- **`factor_ciudad`:** se toma el **máximo** entre todas las ciudades con presencia del brote (`infectados > 0` o `muertos > 0`):
+  - `1.5`: si el brote ya alcanzó Bogotá (`es_capital == true`) o cualquier ciudad grande (`poblacion >= 1.000.000`: Bogotá, Medellín, Cali, Barranquilla, Cartagena).
+  - `1.0`: si el brote solo está en ciudades medianas (`300.000 <= poblacion < 1.000.000`).
+  - `0.6`: si permanece restringido a ciudades pequeñas/apartadas (`poblacion < 300.000`: Tumaco, Quibdó, Leticia).
+- **Calibración (`/ 800`):** incluso en Bogotá (`factor_ciudad = 1.5`), con 499 muertes y `visibilidad = 0`, `P_det ≈ 0.938 < 1.0`, de modo que la curva crece progresivamente y el techo de emergencia de 500 muertes sí tiene efecto real.
+
+### 5.2 Niveles de alerta y escalamiento
+
+Valores permitidos de `nivel_alerta`: `"desapercibido"`, `"bajo_riesgo"`, `"potencialmente_peligroso"`, `"crisis_total"`.
+
+Se considera que una ciudad tiene **presencia** de la enfermedad si `infectados > 0` o `muertos > 0`.
+
+| Nivel | Condición de entrada (basta cumplir una) |
+|---|---|
+| `desapercibido` | Estado inicial (`detectada == false`). |
+| `bajo_riesgo` | `detectada == true`. |
+| `potencialmente_peligroso` | `detectada == true` y: (a) infectados activos nacionales `>= 2.5%` de `poblacion_total`, (b) `muertes_totales >= 1.500`, o (c) presencia en `>= 8` de las 22 ciudades. |
+| `crisis_total` | `detectada == true` y: (a) infectados activos nacionales `>= 12%` de `poblacion_total`, (b) `muertes_totales >= 25.000`, (c) presencia en `>= 16` de las 22 ciudades, o (d) Bogotá supera el `10%` de su población infectada o muerta (`(infectados + muertos) / poblacion >= 0.10`). |
+
+- **Regla de descenso:** una vez `detectada == true`, el país nunca regresa a `"desapercibido"` (el mínimo es `"bajo_riesgo"`). Puede descender un nivel (`crisis_total → potencialmente_peligroso` si infectados activos nacionales `< 6.0%`; `potencialmente_peligroso → bajo_riesgo` si infectados activos nacionales `< 1.25%`) cuando se cumpla esa cota **y** las muertes diarias disminuyan (`muertes_hoy < muertes_diarias_previas`) durante **5 días consecutivos**.
+- **Anti-rebote:** tras un descenso por control epidemiológico, los umbrales puramente acumulativos ya superados en el pasado (`muertes_totales`, ciudades históricamente afectadas) no re-escalan inmediatamente la alerta; el país solo vuelve a subir por **repunte activo** (infectados activos superan de nuevo el umbral del nivel superior o las muertes diarias vuelven a crecer por 2 días seguidos).
+
+### 5.3 Cierres graduales de rutas (Neo4j `:RUTA`)
+
+Porcentaje aplicado sobre `flujo_base`:
+- `"abierta"` → `flujo_actual = flujo_base` (`100%`).
+- `"restringida"` → `flujo_actual = round(flujo_base * 0.40)` (`40%`).
+- `"casi_cerrada"` → `flujo_actual = max(1, round(flujo_base * 0.10))` (`10%`, manteniendo flujo mínimo esencial/clandestino).
+
+Se define **ciudad foco** como toda ciudad que (estando el país al menos en `"bajo_riesgo"`) supera el **`1.5%` de su población infectada** o registra **`>= 50` muertes locales**. Los cierres se evalúan siempre sobre las **rutas salientes** (`(origen:Ciudad)-[r:RUTA]->()`) de cada ciudad.
+
+| `nivel_alerta` | `vuelo` | `fluvial_maritimo` | `carretera` |
+|---|---|---|---|
+| `desapercibido` | `"abierta"` | `"abierta"` | `"abierta"` |
+| `bajo_riesgo` | `"restringida"` (salidas de ciudades foco) | `"abierta"` | `"abierta"` |
+| `potencialmente_peligroso` | `"casi_cerrada"` (foco) / `"restringida"` (resto del país) | `"restringida"` (foco) | `"restringida"` (solo salidas de foco) |
+| `crisis_total` | `"casi_cerrada"` (nacional) | `"casi_cerrada"` (foco) / `"restringida"` (resto) | `"restringida"` (nacional); `"casi_cerrada"` solo si `muertos / poblacion > 0.15` **local de esa ciudad origen** |
+
+- **Velocidad de reacción por ciudad origen:** ciudades grandes (`>= 1.000.000` hab., incluye Bogotá) aplican cambios en **0 días** (inmediato); medianas (`300.000–999.999` hab.) en **1 día**; pequeñas (`< 300.000` hab.) en **2 a 3 días** (`random.randint(2, 3)`).
+
+### 5.4 Presión social (`presion_social`) y reapertura de rutas
+
+`presion_social` vive en `[0.0, 100.0]` e inicia en `0.0`. Al final de cada día:
+
+```text
+delta_rutas   = 10.0 * (0.4 * n_restringidas + 1.0 * n_casi_cerradas) / total_rutas
+delta_medidas = sum(costo_diario de cada medida sanitaria activa en la tabla 5.5)
+```
+
+- Con `total_rutas = 138` (rutas dirigidas en Neo4j), cerrar la totalidad del mapa aporta hasta `+10.0/día`, en proporción coherente con el costo de las medidas sanitarias (`+0.8` a `+2.2/día` por medida según tabla 5.5; no se aplica ningún costo genérico adicional).
+- **Recuperación pasiva:** si `nivel_alerta` está en `("desapercibido", "bajo_riesgo")`, `n_casi_cerradas == 0` y no hay medidas sanitarias activas, `presion_social` desciende `-2.0` puntos/día (mínimo `0.0`).
+- **Reapertura por alivio epidemiológico:** si una ciudad baja a `< 0.3%` de infectados activos durante **4 días consecutivos**, sus rutas salientes retroceden gradualmente un escalón (`"casi_cerrada" → "restringida" → "abierta"`).
+- **Reapertura por desborde social:** si `presion_social >= 85.0` (con enfriamiento mínimo de **4 días** entre episodios de protesta para evitar bucles continuos), estallan protestas: se relajan **2 rutas aleatorias** que estén en `"casi_cerrada"` o `"restringida"` (bajando un escalón cada una), `presion_social` baja **`-20.0`** puntos y se registra una decisión `tipo_medida = "rebeldia_social"`.
+
+### 5.5 Medidas específicas por tipo de agente
+
+| Agente | `codigo` (`snake_case`) | Activación y alcance | Efecto base medible (claves de `modificadores_contagio`) | Duración / Costo |
+|---|---|---|---|---|
+| `virus` | `campana_tapabocas_y_aislamiento` | `bajo_riesgo+` y (`transmision_aire >= 25` o `visibilidad >= 20`). Local: ciudades con `urbano_pct >= 75`. | `transmision_aire_mult` (`-30%`), `infectividad_mult` (`-15%`) local. | Fija mientras dure la alerta (`dias_restantes: null`). `+1.2` presión/día. |
+| `virus` | `cierre_espacios_cerrados_y_vacunacion_emergencia` | `potencialmente_peligroso+` y `cura_pct >= 40`. Alcance nacional (`["Nacional"]`). | `infectividad_mult` (`-35%`), `letalidad_mult` (`-20%`) global. | Fija mientras dure la alerta (`dias_restantes: null`). `+2.0` presión/día. |
+| `bacteria` | `cloracion_y_potabilizacion_agua` | `bajo_riesgo+` y (`transmision_agua >= 25` o foco en ciudad con `agua_potable_pct < 70`). Local: ciudades con `agua_potable_pct < 75`. | `transmision_agua_mult` (`-50%`) local. | 10 días (renovable). `+0.8` presión/día. |
+| `bacteria` | `distribucion_antibioticos_masiva` | `potencialmente_peligroso+`. Alcance nacional (`["Nacional"]`). | `infectividad_mult` (`-25%`), `letalidad_mult` (`-40%`) global, escalados por `(1 - resistencia_cura / 100)`. | Fija mientras dure la alerta (`dias_restantes: null`). `+1.0` presión/día. |
+| `hongo` | `desinfeccion_antifungica_y_deshumidificacion` | `bajo_riesgo+`. Local: ciudades cálidas/húmedas (`temperatura_c >= 25` y `altitud_m < 1000`). | `transmision_contacto_mult` (`-35%`), `resistencia_ambiental_mult` (`-20%`) local. | 7 días (renovable). `+1.0` presión/día. |
+| `hongo` | `cuarentena_estricta_zonas_humedas` | `potencialmente_peligroso+`. Local: cada ciudad cálida (`temperatura_c >= 24` y `altitud_m <= 1200`) que supere `3%` de infectados. | `infectividad_mult` (`-45%`), `transmision_aire_mult` (`-30%`, corresponde a propagación por esporas según `mutaciones.csv`) local. | Activa en esa ciudad mientras infectados `> 1%` (`dias_restantes: null`). `+2.2` presión/día. |
+| `parasito` | `fumigacion_aerea_y_control_vectores` | `bajo_riesgo+` y (`transmision_vector >= 25` o foco en ciudad con `altitud_m < 1800`). Local: ciudades con `altitud_m < 1800`. | `transmision_vector_mult` (`-55%`) local. | 8 días (renovable). `+1.1` presión/día. |
+| `parasito` | `entrega_toldillos_y_antiparasitarios` | `potencialmente_peligroso+`. Local: ciudades con `altitud_m < 1800`, más cualquier ciudad de montaña (`altitud_m >= 1800`) con `> 2%` infectados. | `transmision_vector_mult` (`-25%` adicional), `letalidad_mult` (`-30%`) local. | Fija mientras dure la alerta (`dias_restantes: null`). `+0.9` presión/día. |
+
+- **Combinación de multiplicadores y ruido:** cada reducción porcentual `r` recibe el ruido diario de eficacia (`r_real = r * random.uniform(0.90, 1.10)`), dando un factor `(1.0 - r_real)`. Cuando varias medidas afectan el mismo atributo, sus factores se **multiplican** con piso mínimo `0.15` (ninguna transmisión llega exactamente a `0.0`).
+- **Cómo lo aplica el motor (Thomas):** para cada ciudad y atributo, `mult_efectivo = global[clave] * por_ciudad.get(ciudad, {}).get(clave, 1.0)`. `por_ciudad` solo incluye ciudades con al menos un multiplicador distinto de `1.0`.
+
+### 5.6 Avance de la cura (`cura_pct`: 0.0 a 100.0)
+
+Inicia en `0.0%` y solo avanza cuando `detectada == true`:
+
+```text
+avance_base       = base_alerta + min(1.0, 1.5 * (muertes_totales / poblacion_total) * 100)
+factor_resist     = 1.0 - 0.75 * (resistencia_cura / 100)
+factor_cientifico = 1.0 - 0.15 * n_ciudades_cientificas_colapsadas
+delta_cura        = avance_base * factor_resist * factor_cientifico * random.uniform(0.85, 1.15)
+cura_pct          = min(100.0, max(0.0, cura_pct - penalizacion_mutacion + delta_cura))
+```
+
+- **`base_alerta`:** `bajo_riesgo = 0.4`, `potencialmente_peligroso = 1.1`, `crisis_total = 2.2` (%/día).
+- **`factor_resist`:** incluso con `resistencia_cura = 100`, conserva un `25%` de velocidad mínima.
+- **`n_ciudades_cientificas_colapsadas`:** cuántas ciudades de `{"Bogotá", "Medellín", "Cali"}` tienen `muertos / poblacion > 0.50` (`0` a `3`, hasta `-45%`).
+- **`penalizacion_mutacion`:** si `detectada == true` y `atributos_enfermedad.resistencia_cura > resistencia_cura_previa`, se resta `3.0%` al progreso acumulado (mínimo `0.0%`) y se registra una noticia `tipo_medida = "retroceso_cura"`. En el día 1 de la partida se inicializa `resistencia_cura_previa` con el valor base del agente para evitar falsos retrocesos iniciales.
+- Al alcanzar `cura_pct == 100.0`, se emite `tipo_medida = "cura_completada"`; el motor (rol 1 / rol 4) evalúa la derrota del jugador.
+
+### 5.7 Aleatoriedad y variabilidad entre partidas
+
+1. **Detección inicial:** tirada diaria `random.random() < P_det`.
+2. **Incumplimiento local (rebeldía):** `15%` de probabilidad (`30%` si `presion_social > 60`) de que una ciudad ignore un cierre o medida nueva ese día, retrasándolo 1 turno y generando una noticia `rebeldia_social`.
+3. **Ruido en eficacia y cura:** `±10%` diario en la eficacia de medidas sanitarias y `±15%` diario en `delta_cura`.
+
+### 5.8 Entrada y salida del módulo (`PaisInput` y `PaisOutput`)
+
+En partida real, el motor de contagio llama directamente en Python a `app.pais.servicio.evaluar_dia(entrada: PaisInput) -> PaisOutput` (regla de capas del `README.md`). El módulo mantiene en memoria el estado interno de la partida activa (`detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas`, `dias_bajo_umbral`, `dias_alivio_por_ciudad`, `acciones_pendientes`, `muertes_totales_previas`, `muertes_diarias_previas`, `resistencia_cura_previa`, `ultimo_dia_protesta`).
+
+**Entrada del día (`PaisInput`):**
+> Nota: `atributos_enfermedad` lleva siempre los 11 atributos de la sección 2, incluido `velocidad_mutacion` (obligatorio). El país no lo usa en sus fórmulas: solo afecta el costo de las mutaciones (sección 2).
+
+```json
+{
+  "partida_id": 1,
+  "dia": 14,
+  "tipo_agente": "bacteria",
+  "atributos_enfermedad": {
+    "infectividad": 35,
+    "transmision_aire": 10,
+    "transmision_agua": 45,
+    "transmision_vector": 5,
+    "transmision_contacto": 20,
+    "resistencia_ambiental": 30,
+    "resistencia_cura": 15,
+    "letalidad": 12,
+    "rapidez_sintomas": 25,
+    "visibilidad": 30,
+    "velocidad_mutacion": 50
+  },
+  "ciudades": [
+    {
+      "nombre": "Quibdó",
+      "poblacion": 141778,
+      "sanos": 135800,
+      "infectados": 5678,
+      "muertos": 300,
+      "es_capital": false,
+      "altitud_m": 43,
+      "temperatura_c": 27.0,
+      "urbano_pct": 85.57,
+      "agua_potable_pct": 25.2
+    }
+  ]
+}
+```
+
+**Salida del día (`PaisOutput`) y formato de decisión (`DecisionPais`):**
+
+Valores permitidos de `tipo_medida`: `"deteccion_brote"`, `"cambio_alerta"`, `"cierre_ruta"`, `"reapertura_ruta"`, `"medida_sanitaria"`, `"rebeldia_social"`, `"retroceso_cura"`, `"cura_completada"`.
+
+```json
+{
+  "detectada": true,
+  "nivel_alerta": "potencialmente_peligroso",
+  "cura_pct": 18.45,
+  "tasa_cura_diaria": 1.05,
+  "presion_social": 34.2,
+  "medidas_activas": [
+    {
+      "codigo": "cloracion_y_potabilizacion_agua",
+      "alcance": ["Buenaventura", "Tumaco", "Quibdó", "Leticia"],
+      "dias_restantes": 8
+    }
+  ],
+  "modificadores_contagio": {
+    "global": {
+      "infectividad_mult": 1.0,
+      "transmision_aire_mult": 1.0,
+      "transmision_agua_mult": 1.0,
+      "transmision_vector_mult": 1.0,
+      "transmision_contacto_mult": 1.0,
+      "resistencia_ambiental_mult": 1.0,
+      "letalidad_mult": 1.0
+    },
+    "por_ciudad": {
+      "Quibdó": {
+        "infectividad_mult": 1.0,
+        "transmision_aire_mult": 1.0,
+        "transmision_agua_mult": 0.5,
+        "transmision_vector_mult": 1.0,
+        "transmision_contacto_mult": 1.0,
+        "resistencia_ambiental_mult": 1.0,
+        "letalidad_mult": 1.0
+      }
+    }
+  },
+  "rutas_actualizadas": 6,
+  "decisiones_dia": [
+    {
+      "tipo_medida": "cierre_ruta",
+      "objetivo": "Quibdó -> Medellín (vuelo)",
+      "dia": 14,
+      "motivo": "Infección local en Quibdó alcanzó 4.0%",
+      "noticia": "Aerocivil restringe al 40% los vuelos salientes desde Quibdó para contener el brote."
+    }
+  ]
+}
+```
+
+### 5.9 Tablas PostgreSQL del módulo (a coordinar con rol 4)
+
+- `decisiones_pais`: `id SERIAL PK`, `partida_id INT FK REFERENCES partidas(id)`, `dia INT`, `tipo_medida VARCHAR(40)`, `objetivo VARCHAR(120)`, `motivo TEXT`, `noticia TEXT`, `creado_en TIMESTAMP DEFAULT NOW()`.
+- `historial_pais_dia`: `partida_id INT FK REFERENCES partidas(id)`, `dia INT`, `detectada BOOLEAN`, `nivel_alerta VARCHAR(30)`, `cura_pct NUMERIC(5,2)`, `presion_social NUMERIC(5,2)`, `PRIMARY KEY (partida_id, dia)` (usar `ON CONFLICT (partida_id, dia) DO UPDATE` para idempotencia en pruebas).
+
+### 5.10 Decisiones de diseño de la respuesta del país
+
+| Decisión | Por qué | Qué descartamos y por qué |
+|---|---|---|
+| Detección probabilística con base `0.002`, divisor `/ 800` y techo en `500` muertes o `5%` infectados | Crea tensión estratégica al estilo *Plague Inc.*: matar rápido alerta al país, pero enfermedades silenciosas no son inmunes para siempre y el techo de 500 muertes sí es alcanzable incluso en Bogotá (`factor = 1.5`) | Divisor `/ 150`: en Bogotá llegaba a `100%` con solo 100 muertes, anulando el techo de 500; umbral fijo único: hacía todas las partidas predecibles |
+| Nombres de ciudades con tildes exactas de Neo4j en JSON y consultas Cypher | Garantiza cruce 1:1 con `:Ciudad.nombre` en `ciudades.csv` y evita fallos silenciosos en `por_ciudad` y cierres de rutas | Quitar tildes a las ciudades en rol 3: rompía la compatibilidad con el mapa cargado por Thomas |
+| Descenso de alerta basado en métricas activas con regla anti-rebote | Permite que el país relaje la alerta si el brote se contiene por 5 días sin rebotar al turno siguiente por muertes acumuladas del pasado | Evaluar solo umbrales acumulativos en cada turno: impedía descender o generaba oscilación diaria |
+| Presión social escalada (`× 10.0` sobre proporción de 138 rutas) + costo específico por medida sanitaria | Balancea el impacto de cerrar rutas (hasta `+10/día`) frente al costo propio de cada medida (`+0.8` a `+2.2/día`) y evita contradicciones entre reglas | Dividir sin escala por 138 (`<= +1.0/día` incluso cerrando todo) y costo plano de `+1.5` por medida |
+| 7 multiplicadores en `modificadores_contagio` (incluyendo `resistencia_ambiental_mult`) y esporas mapeadas a `transmision_aire_mult` | Alinea el 100% de las medidas de los 4 agentes (en especial hongo) con los atributos reales de `mutaciones.csv` de Diana | Dejar solo 6 multiplicadores o inventar una clave aparte para esporas que el motor de contagio no consumiría |
+| Cierres por ciudad foco (salidas) + criterio local `> 15%` muertes para `carretera` `casi_cerrada` en `crisis_total` | Aprovecha las rutas dirigidas de Neo4j para contener focos gradualmente sin bloquear todo el mapa de golpe | Cerrar todas las rutas del país desde el primer caso o bloquear carreteras al 0% |
+| Estado en memoria + invalidación de Redis y reinicio integral en `POST /pais/reiniciar` | Coherente con la decisión de una sola partida activa a la vez; evita datos obsoletos de partidas anteriores en memoria, Neo4j y Redis | Reiniciar solo Neo4j dejando `cura_pct`, `nivel_alerta` o caché de rutas con basura de la partida previa |
+| Llamada directa en Python (`pais.servicio.evaluar_dia`) + endpoint de soporte `POST /pais/evaluar` | Respeta la separación de capas en ejecución real y permite probar el módulo completo desde Swagger (`/docs`) sin bloquearse por rol 1 ni rol 4 | Acoplar el motor por HTTP interno (latencia innecesaria) o no tener forma de probar el día completo de forma aislada |
 
 ---
 
@@ -189,13 +414,20 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 |---|---|---|---|---|---|
 | GET | `/health` | Thomas | — | `{"neo4j": "ok", "postgres": "ok", "redis": "ok"}` | ACORDADO |
 | GET | `/contagio/ciudades/total` | Thomas | — | `{"total": int}` | ACORDADO (ejemplo) |
+| GET | `/contagio/mapa` | Thomas | — | `{"ciudades": [...], "rutas": [...]}` (22 ciudades, 138 rutas con `origen` y `destino`) | ACORDADO |
+| GET | `/pais/estado` | Santiago | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | PROVISIONAL |
+| GET | `/pais/decisiones/{partida_id}` | Santiago | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | PROVISIONAL |
+| GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
+| POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
+| POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
 ---
 
-## 9. Claves de Redis — PENDIENTE
+## 9. Claves de Redis — PROVISIONAL
 
 | Clave | Qué guarda | Expira | Se invalida cuando | Responsable |
 |---|---|---|---|---|
-| | | | | |
+| `mapa:rutas:activas` | Lista de rutas `:RUTA` con `estado` y `flujo_actual` leídas por el motor cada día | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
+| `mapa:completo` | JSON completo de ciudades y rutas del mapa (`GET /contagio/mapa`) | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
