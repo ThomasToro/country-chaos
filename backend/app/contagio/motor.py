@@ -160,22 +160,65 @@ def contagio_interno(ciudad,agente,atributos):
 
     return nuevos_contagios
 
+#calcula y devuelve cuantos mueren y cuantos se recuperan hoy 
+def muertes_y_recuperados(ciudad,atributos):
+
+    infectados=ciudad["infectados"]
+    rapidez=atributos["rapidez_sintomas"] / 100
+    escala=ESCALA_RAPIDEZ
+    letalidad=atributos["letalidad"] / 100
+    urbano=ciudad["urbano_pct"] / 100
+    reduccion_muertes_urbano= REDUCCION_MUERTES_URBANO
+
+    #cuantos se resuelven hoy
+    resueltos= infectados*rapidez*escala
+    resueltos= round(resueltos)
+
+    #probabilidad de morir teniendo en cuenta lo urbano
+    #en una ciudad urbana 100%, la letalidad baja un 35%, en urbana 0% es igual
+    tasa_muerte= letalidad*(1-reduccion_muertes_urbano*urbano)
+
+    #de los resueltos cuantos mueren y cuantos recuperan
+
+    muertos= resueltos* tasa_muerte
+    muertos= round(muertos)
+
+    recuperados= resueltos-muertos
 
 
+    return muertos, recuperados
+
+def avanzar_dia():
+
+    global estado
+
+    for ciudad in estado["ciudades"].values():
+        #sanos contagiados hoy en la ciudad
+        nuevos= contagio_interno(ciudad, estado["agente"],estado["atributos"])
+
+        #muertos y recuperados hoy
+
+        muertos_hoy, recuperados_hoy = muertes_y_recuperados(ciudad,estado["atributos"])
+
+        ciudad["sanos"]+= (-nuevos+ recuperados_hoy)
+        ciudad["muertos"]+= muertos_hoy
+        ciudad["infectados"]+= nuevos-recuperados_hoy-muertos_hoy 
+
+    estado["dia"]+=1
+
+    return estado
 
 
 
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
-    iniciar_partida("parasito", "Bogotá")
-    atributos = estado["atributos"]
-    for agente in ["virus", "parasito"]:
-        iniciar_partida(agente, "Bogotá")
-        ciudad = estado["ciudades"]["Bogotá"]
-        print(agente, contagio_interno(ciudad, agente, estado["atributos"]))
+    iniciar_partida("virus", "Bogotá")
+    for _ in range(30):
+        avanzar_dia()
+        b = estado["ciudades"]["Bogotá"]
+        total = b["sanos"] + b["infectados"] + b["muertos"]
+        print(estado["dia"], b["sanos"], b["infectados"], b["muertos"], total)
     conexiones.cerrar_conexiones()
-    
-
 
 
 
