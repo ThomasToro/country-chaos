@@ -1,5 +1,7 @@
 from app.contagio import repositorio
 from app.comun import conexiones
+import random
+
 
 CASTIGO_CLIMA= 0.35
 CASTIGO_VECTOR=0.95
@@ -9,6 +11,13 @@ UMBRAL_CALIDO=24
 REDUCCION_MUERTES_URBANO=0.35
 ESCALA_RAPIDEZ=0.25
 INFECTADOS_INICIALES_PACIENTE_CERO=10
+PROBABILIDAD_P_BROTE=0.01
+ATRIBUTO_POR_RUTA={
+    "vuelo":"transmision_aire",
+    "carretera":"transmision_contacto",
+    "fluvial_maritimo":"transmision_agua"
+
+}
 CLIMA_FAVORABLE={
     "virus":"frio",
     "bacteria":"calido",
@@ -135,6 +144,40 @@ def iniciar_partida(agente, ciudad_inicial):
 
     return estado
 
+def contagio_entre_ciudades(rutas):
+
+    for ruta in rutas:
+        origen = estado["ciudades"][ruta["origen"]]     # el diccionario de la ciudad de origen
+        destino = estado["ciudades"][ruta["destino"]] #destino
+
+        if origen["infectados"] == 0 or destino["infectados"]> 0:
+            continue
+
+        #calcular porcentaje infectados que llegan llegan
+        fraccion_infectada= origen["infectados"] / (origen["sanos"] + origen["infectados"])
+
+        #vale 0.7 para un vuelo con el virus
+        atributo_ruta= estado["atributos"][ATRIBUTO_POR_RUTA[ruta["tipo"]]] / 100
+
+        parte_vector= estado["atributos"]["transmision_vector"] / 100 * factor_vector(destino, estado["atributos"])
+
+        factor_ruta= atributo_ruta + parte_vector
+
+        cant_infectados_llegan= ruta["flujo_actual"] * fraccion_infectada * factor_ruta
+
+        #decidir si la ciudad de infecta
+        prob_brote= 1 - (1 - PROBABILIDAD_P_BROTE) ** cant_infectados_llegan
+
+        if random.random() < prob_brote:
+
+            casos= max(1,round(cant_infectados_llegan*PROBABILIDAD_P_BROTE))
+
+            casos = min(casos, destino["sanos"])
+
+            destino["sanos"] -= casos
+            destino["infectados"] += casos
+
+
 
 #calcula y devuleve cunatos sanos se contagian HOY en la ciudad
 def contagio_interno(ciudad,agente,atributos):
@@ -202,7 +245,11 @@ def avanzar_dia():
 
         ciudad["sanos"]+= (-nuevos+ recuperados_hoy)
         ciudad["muertos"]+= muertos_hoy
-        ciudad["infectados"]+= nuevos-recuperados_hoy-muertos_hoy 
+        ciudad["infectados"]+= nuevos-recuperados_hoy-muertos_hoy
+        
+    rutas= repositorio.obtener_rutas()
+    contagio_entre_ciudades(rutas)
+
 
     estado["dia"]+=1
 
