@@ -3,8 +3,9 @@
 
 from fastapi import APIRouter, HTTPException
 from app.contagio import servicio
-from app.contagio.esquemas import TotalCiudades, Mapa, EstadoPartida, IniciarPartida
+from app.contagio.esquemas import TotalCiudades, Mapa, EstadoPartida
 from app.contagio import motor
+from app.partidas import servicio as partidas_servicio
 
 
 router= APIRouter()
@@ -19,11 +20,6 @@ def obtener_mapa():
     mapa=servicio.obtener_mapa()
     return mapa
 
-@router.post("/iniciar",response_model=EstadoPartida)
-def iniciar_partida(datos: IniciarPartida):
-    # Endpoint de prueba: usa partida_id = 1. En el juego real, la partida la crea POST /partidas (rol 4).
-    return servicio.iniciar_partida(1, datos.agente, datos.ciudad_inicial)
-
 
 @router.post("/avanzar-dia",response_model=EstadoPartida)
 def avanzar_dia():
@@ -33,5 +29,7 @@ def avanzar_dia():
     if motor.estado["resultado"] is not None:
         raise HTTPException(status_code=409,detail="La partida ya terminó")
 
+    if not partidas_servicio.esta_activa(motor.estado["partida_id"]):
+        raise HTTPException(status_code=409,detail="La partida no esta activa.")
 
     return servicio.avanzar_dia()
