@@ -33,3 +33,11 @@ def avanzar_dia():
         raise HTTPException(status_code=409,detail="La partida no esta activa.")
 
     return servicio.avanzar_dia()
+
+@router.get("/estado",response_model=EstadoPartida)
+def obtener_estado():
+
+    if motor.estado is None:
+        raise HTTPException(status_code=409,detail="No hay partida activa aun") 
+
+    return servicio.obtener_estado()
