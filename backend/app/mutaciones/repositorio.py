@@ -188,19 +188,6 @@ def registrar_compra(enfermedad_id, codigo, dia, costo):
 
 #PostgreSQL: enfermedades
 
-def crear_tablas():
-    conexiones.conexion_pg.execute(
-        """
-        CREATE TABLE IF NOT EXISTS enfermedades (
-            id TEXT PRIMARY KEY,
-            nombre TEXT NOT NULL,
-            agente TEXT NOT NULL,
-            creada_en TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-        """
-    )
-
-
 def existe_agente(agente):
     records = _correr(
         "MATCH (t:TipoAgente {nombre: $agente}) RETURN count(t) AS n",
@@ -210,19 +197,36 @@ def existe_agente(agente):
 
 
 def crear_enfermedad(enfermedad_id, nombre, agente):
-    # Si algo falla dentro del bloque, PostgreSQL deshace el INSERT
-    with conexiones.conexion_pg.transaction():
-        conexiones.conexion_pg.execute(
-            "INSERT INTO enfermedades (id, nombre, agente) VALUES (%s, %s, %s)",
-            (enfermedad_id, nombre, agente),
-        )
-        creados = _correr(
-            """
-            MATCH (t:TipoAgente {nombre: $agente})
-            CREATE (e:Enfermedad {id: $enfermedad_id, nombre: $nombre})-[:ES_DE_TIPO]->(t)
-            RETURN e.id AS id
-            """,
-            enfermedad_id=enfermedad_id, nombre=nombre, agente=agente,
-        )
-        if not creados:
-            raise RuntimeError(f"No se creó el nodo de la enfermedad: el agente {agente} no existe en Neo4j")
+
+    _correr(
+        """
+        MATCH (t:TipoAgente {nombre: $agente})
+        MERGE (e:Enfermedad {id: $enfermedad_id})
+          ON CREATE SET e.nombre = $nombre, e.puntos = 0, e.puntos_por_muertes = 0
+        MERGE (e)-[:ES_DE_TIPO]->(t)
+        """,
+        enfermedad_id=enfermedad_id, nombre=nombre, agente=agente,
+    )
+
+def obtener_contadores_puntos(enfermedad_id):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})
+        RETURN coalesce(e.puntos, 0) AS puntos, coalesce(e.puntos_por_muertes, 0) AS puntos_por_muertes
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return records[0].data() if records else None
+
+
+def sumar_puntos(enfermedad_id, ganados, por_muertes):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})
+        SET e.puntos = coalesce(e.puntos, 0) + $ganados,
+            e.puntos_por_muertes = coalesce(e.puntos_por_muertes, 0) + $por_muertes
+        RETURN e.puntos AS puntos
+        """,
+        enfermedad_id=enfermedad_id, ganados=ganados, por_muertes=por_muertes,
+    )
+    return records[0]["puntos"]

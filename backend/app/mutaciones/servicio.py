@@ -227,11 +227,28 @@ class AgenteNoCargado(RuntimeError):
     pass
 
 
-def crear_enfermedad(datos: NuevaEnfermedad) -> EstadoEnfermedad:
-    if not repositorio.existe_agente(datos.agente):
+def crear_enfermedad(enfermedad_id: str, nombre: str, agente: str) -> None:
+    """Contrato con partidas: el id llega de afuera (str(partida_id)) y el nodo nace con 0 puntos"""
+    if not repositorio.existe_agente(agente):
         raise AgenteNoCargado(
-            f"El agente {datos.agente} no existe en Neo4j. Carga el árbol con POST /mutaciones/arbol/cargar"
+            f"El agente {agente} no existe en Neo4j. Carga el árbol con POST /mutaciones/arbol/cargar"
         )
-    enfermedad_id = str(uuid.uuid4())
-    repositorio.crear_enfermedad(enfermedad_id, datos.nombre, datos.agente)
-    return obtener_estado(enfermedad_id)
+    repositorio.crear_enfermedad(enfermedad_id, nombre, agente)
+
+
+# 1 punto por cada 270.000 muertes acumuladas
+MUERTES_POR_PUNTO = 270_000
+
+
+def sumar_puntos_dia(enfermedad_id: str, muertes_totales: int, eventos: EventosDia) -> tuple[int, int]:
+    """Contrato con el motor: se llama al cerrar cada día. Devuelve (puntos_ganados, puntos_disponibles)"""
+    contadores = repositorio.obtener_contadores_puntos(enfermedad_id)
+    if contadores is None:
+        raise EnfermedadNoEncontrada(f"No existe la enfermedad {enfermedad_id}")
+
+    por_muertes = puntos_por_muertes(muertes_totales, MUERTES_POR_PUNTO, contadores["puntos_por_muertes"])
+    por_bonos = sum(b.puntos for b in bonos_del_dia(eventos))
+    ganados = por_muertes + por_bonos
+
+    disponibles = repositorio.sumar_puntos(enfermedad_id, ganados, por_muertes)
+    return ganados, disponibles
