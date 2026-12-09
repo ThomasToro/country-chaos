@@ -1,10 +1,12 @@
-# Consultas a Neo4j (:RUTA) e invalidación de caché en Redis para el módulo país.
-# Las claves de Redis se mantienen sincronizadas con la sección 9 de CONTRATO.md.
+# Consultas a Neo4j (:RUTA), PostgreSQL (decisiones_pais, historial_pais_dia)
+# e invalidación de caché en Redis para el módulo país.
+# Las tablas y claves siguen las secciones 5.9 y 9 de CONTRATO.md.
 
 from app.comun import conexiones
 
 BD = "neo4j"
 CLAVES_CACHE_MAPA = ("mapa:rutas:activas", "mapa:completo")
+_conexion_pg_inicializada: int | None = None
 
 
 def _correr(consulta: str, **parametros):
@@ -133,3 +135,170 @@ def restaurar_todas_las_rutas() -> int:
     restauradas = int(records[0]["total"]) if records else 0
     invalidar_cache_rutas()
     return restauradas
+
+
+# ---------------------------------------------------------------------------
+# PostgreSQL — decisiones_pais e historial_pais_dia (sección 5.9 CONTRATO.md)
+# Nota: cuando Rol 4 cree la tabla `partidas(id)`, se añade la FK con
+# ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY (partida_id) REFERENCES partidas(id).
+# ---------------------------------------------------------------------------
+
+
+def asegurar_tablas_postgres() -> None:
+    """Crea de forma idempotente las tablas del módulo país si aún no existen."""
+    global _conexion_pg_inicializada
+
+    conn = conexiones.conexion_pg
+    if conn is None:
+        raise RuntimeError("Conexión a PostgreSQL no inicializada")
+
+    if _conexion_pg_inicializada == id(conn):
+        return
+
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS decisiones_pais (
+                id SERIAL PRIMARY KEY,
+                partida_id INT NOT NULL,
+                dia INT NOT NULL,
+                tipo_medida VARCHAR(40) NOT NULL,
+                objetivo VARCHAR(120) NOT NULL,
+                motivo TEXT NOT NULL,
+                noticia TEXT NOT NULL,
+                creado_en TIMESTAMP NOT NULL DEFAULT NOW()
+            )
+            """
+        )
+        cur.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_decisiones_pais_partida_dia
+            ON decisiones_pais (partida_id, dia DESC, id DESC)
+            """
+        )
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS historial_pais_dia (
+                partida_id INT NOT NULL,
+                dia INT NOT NULL,
+                detectada BOOLEAN NOT NULL,
+                nivel_alerta VARCHAR(30) NOT NULL,
+                cura_pct NUMERIC(5,2) NOT NULL,
+                presion_social NUMERIC(5,2) NOT NULL,
+                PRIMARY KEY (partida_id, dia)
+            )
+            """
+        )
+
+    _conexion_pg_inicializada = id(conn)
+
+
+def guardar_decisiones(partida_id: int, decisiones: list[dict]) -> int:
+    """Inserta en decisiones_pais todas las decisiones generadas en el día."""
+    if not decisiones:
+        return 0
+
+    asegurar_tablas_postgres()
+    filas = [
+        (
+            partida_id,
+            d["dia"],
+            d["tipo_medida"],
+            str(d["objetivo"])[:120],
+            d["motivo"],
+            d["noticia"],
+        )
+        for d in decisiones
+    ]
+    with conexiones.conexion_pg.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO decisiones_pais (
+                partida_id, dia, tipo_medida, objetivo, motivo, noticia
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            filas,
+        )
+    return len(filas)
+
+
+def guardar_historial_dia(
+    partida_id: int,
+    dia: int,
+    detectada: bool,
+    nivel_alerta: str,
+    cura_pct: float,
+    presion_social: float,
+) -> None:
+    """Guarda o actualiza (ON CONFLICT) el resumen diario del país en historial_pais_dia."""
+    asegurar_tablas_postgres()
+    with conexiones.conexion_pg.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO historial_pais_dia (
+                partida_id, dia, detectada, nivel_alerta, cura_pct, presion_social
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
+            ON CONFLICT (partida_id, dia) DO UPDATE SET
+                detectada = EXCLUDED.detectada,
+                nivel_alerta = EXCLUDED.nivel_alerta,
+                cura_pct = EXCLUDED.cura_pct,
+                presion_social = EXCLUDED.presion_social
+            """,
+            (partida_id, dia, detectada, nivel_alerta, cura_pct, presion_social),
+        )
+
+
+def obtener_decisiones(partida_id: int, limit: int = 50) -> list[dict]:
+    """Devuelve las decisiones de una partida ordenadas de más reciente a más antigua."""
+    asegurar_tablas_postgres()
+    with conexiones.conexion_pg.cursor() as cur:
+        cur.execute(
+            """
+            SELECT tipo_medida, objetivo, dia, motivo, noticia
+            FROM decisiones_pais
+            WHERE partida_id = %s
+            ORDER BY dia DESC, id DESC
+            LIMIT %s
+            """,
+            (partida_id, limit),
+        )
+        filas = cur.fetchall()
+
+    return [
+        {
+            "tipo_medida": fila[0],
+            "objetivo": fila[1],
+            "dia": int(fila[2]),
+            "motivo": fila[3],
+            "noticia": fila[4],
+        }
+        for fila in filas
+    ]
+
+
+def obtener_historial_cura(partida_id: int) -> list[dict]:
+    """Devuelve la serie temporal por día (ordenada ASC) de cura, alerta y presión social."""
+    asegurar_tablas_postgres()
+    with conexiones.conexion_pg.cursor() as cur:
+        cur.execute(
+            """
+            SELECT dia, cura_pct, nivel_alerta, presion_social
+            FROM historial_pais_dia
+            WHERE partida_id = %s
+            ORDER BY dia ASC
+            """,
+            (partida_id,),
+        )
+        filas = cur.fetchall()
+
+    return [
+        {
+            "dia": int(fila[0]),
+            "cura_pct": float(fila[1]),
+            "nivel_alerta": fila[2],
+            "presion_social": float(fila[3]),
+        }
+        for fila in filas
+    ]
