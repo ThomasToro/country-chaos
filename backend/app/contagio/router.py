@@ -21,13 +21,17 @@ def obtener_mapa():
 
 @router.post("/iniciar",response_model=EstadoPartida)
 def iniciar_partida(datos: IniciarPartida):
-
-    return servicio.iniciar_partida(datos)
+    # Endpoint de prueba: usa partida_id = 1. En el juego real, la partida la crea POST /partidas (rol 4).
+    return servicio.iniciar_partida(1, datos.agente, datos.ciudad_inicial)
 
 
 @router.post("/avanzar-dia",response_model=EstadoPartida)
 def avanzar_dia():
     if motor.estado is None:
         raise HTTPException(status_code=409,detail="No hay una partida activa. Inicia una primero.")
+
+    if motor.estado["resultado"] is not None:
+        raise HTTPException(status_code=409,detail="La partida ya terminó")
+
 
     return servicio.avanzar_dia()

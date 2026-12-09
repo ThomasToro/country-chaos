@@ -134,7 +134,7 @@ def factor_vector(ciudad,atributos):
     return 1-castigo_final
 
 
-def iniciar_partida(agente, ciudad_inicial):
+def iniciar_partida(partida_id, agente, ciudad_inicial):
 
     global estado
 
@@ -167,7 +167,8 @@ def iniciar_partida(agente, ciudad_inicial):
         "ciudades_aniquiladas":set(), #set es una lista sin repetidos
         "muertes_totales":0,
         "eventos_dia":{},
-        "resultado":None
+        "resultado":None,
+        "partida_id":partida_id
 
     }
 
@@ -322,7 +323,7 @@ def avanzar_dia():
     estado["eventos_dia"]=eventos
 
     if sum (ciudad["sanos"] for ciudad in estado["ciudades"].values()) == 0:
-        estado["resultado"]="victoria"
+        estado["resultado"]="ganada"
 
     return estado
 
@@ -330,7 +331,7 @@ def avanzar_dia():
 
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
-    iniciar_partida("virus", "Bogotá")
+    iniciar_partida(1,"virus", "Bogotá")
     for _ in range(30):
         avanzar_dia()
         print(estado["dia"], estado["muertes_totales"], estado["eventos_dia"])

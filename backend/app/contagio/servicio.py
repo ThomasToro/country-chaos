@@ -17,14 +17,16 @@ def obtener_mapa():
     return Mapa(rutas=rutas,ciudades=ciudades)
 
 
-def iniciar_partida(datos):
-    estado=motor.iniciar_partida(datos.agente,datos.ciudad_inicial)
+def iniciar_partida(partida_id,agente,ciudad_inicial):
+    estado=motor.iniciar_partida(partida_id, agente,ciudad_inicial)
 
-    return EstadoPartida(dia=estado["dia"],agente=estado["agente"],atributos=estado["atributos"],ciudades=list(estado["ciudades"].values()))
+    return EstadoPartida(dia=estado["dia"],agente=estado["agente"],atributos=estado["atributos"],ciudades=list(estado["ciudades"].values()),resultado=estado["resultado"], eventos_dia=estado["eventos_dia"])
+
+
     
 def avanzar_dia():
     estado= motor.avanzar_dia()
-    return EstadoPartida(dia=estado["dia"],agente=estado["agente"],atributos=estado["atributos"],ciudades=list(estado["ciudades"].values()))
+    return EstadoPartida(dia=estado["dia"],agente=estado["agente"],atributos=estado["atributos"],ciudades=list(estado["ciudades"].values()), resultado=estado["resultado"], eventos_dia=estado["eventos_dia"])
 
 
     

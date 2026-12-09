@@ -60,5 +60,8 @@ class EstadoPartida(BaseModel):
     agente:str
     atributos:dict[str,int]
     ciudades:list[EstadoCiudad]
+    resultado: str | None 
+    eventos_dia: dict
+
 
 
