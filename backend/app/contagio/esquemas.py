@@ -57,6 +57,8 @@ class EstadoPartida(BaseModel):
     ciudades:list[EstadoCiudad]
     resultado: str | None 
     eventos_dia: dict
+    pais: dict | None
+
 
 
 
