@@ -1,6 +1,8 @@
 from app.contagio import repositorio
 from app.comun import conexiones
 import random
+from app.pais import servicio as pais_servicio
+from app.pais.esquemas import PaisInput
 
 
 CASTIGO_CLIMA= 0.35
@@ -12,6 +14,9 @@ REDUCCION_MUERTES_URBANO=0.35
 ESCALA_RAPIDEZ=0.25
 INFECTADOS_INICIALES_PACIENTE_CERO=10
 PROBABILIDAD_P_BROTE=0.01
+
+ATRIBUTOS_AFECTADOS = ["infectividad", "transmision_aire",                  "transmision_agua","transmision_vector", "transmision_contacto","resistencia_ambiental", "letalidad"]
+
 ATRIBUTO_POR_RUTA={
     "vuelo":"transmision_aire",
     "carretera":"transmision_contacto",
@@ -168,11 +173,38 @@ def iniciar_partida(partida_id, agente, ciudad_inicial):
         "muertes_totales":0,
         "eventos_dia":{},
         "resultado":None,
-        "partida_id":partida_id
+        "partida_id":partida_id,
+        "modificadores":{
+                        "global":{
+                            "infectividad_mult":1.0, 
+                            "transmision_aire_mult":1.0, 
+                            "transmision_agua_mult":1.0, 
+                            "transmision_vector_mult":1.0, 
+                            "transmision_contacto_mult":1.0, 
+                            "resistencia_ambiental_mult":1.0,
+                            "letalidad_mult":1.0
+                        }, 
+                        "por_ciudad":{},
+                        },
+        "pais":None
 
     }
 
     return estado
+#1. por cada ciudad: atributos_efectivos (originales × multiplicadores de hoy)
+#2. contagio y muertes con esos atributos efectivos
+#3. al final del día, el país evalúa la situación y devuelve multiplicadores nuevos
+#4. se guardan para mañana (estado["modificadores"])
+def atributos_efectivos(ciudad):
+    atributos = estado["atributos"].copy()
+
+    for atributo in ATRIBUTOS_AFECTADOS:
+        clave=atributo + "_mult"
+        mult_global= estado["modificadores"]["global"][clave]
+        mult_ciudad=estado["modificadores"]["por_ciudad"].get(ciudad["nombre"], {}).get(clave, 1.0)
+
+        atributos[atributo]= atributos[atributo] * mult_global * mult_ciudad
+    return atributos
 
 def contagio_entre_ciudades(rutas):
 
@@ -288,12 +320,15 @@ def avanzar_dia():
     }
 
     for ciudad in estado["ciudades"].values():
+
+        atributos = atributos_efectivos(ciudad)
+
         #sanos contagiados hoy en la ciudad
-        nuevos= contagio_interno(ciudad, estado["agente"],estado["atributos"])
+        nuevos= contagio_interno(ciudad, estado["agente"],atributos)
 
         #muertos y recuperados hoy
 
-        muertos_hoy, recuperados_hoy = muertes_y_recuperados(ciudad,estado["atributos"])
+        muertos_hoy, recuperados_hoy = muertes_y_recuperados(ciudad,atributos)
 
         ciudad["sanos"]+= (-nuevos+ recuperados_hoy)
         ciudad["muertos"]+= muertos_hoy
@@ -320,10 +355,28 @@ def avanzar_dia():
 
 
     estado["dia"]+=1
+
+
     estado["eventos_dia"]=eventos
+    #los atributos originales
+    #ca con atributos originales porque el pais quiere saber como es la enfermedad, las medidas ya las conoce él
+    entrada= PaisInput(partida_id=estado["partida_id"],dia=estado["dia"],tipo_agente= estado["agente"], atributos_enfermedad=estado["atributos"], ciudades=list(estado["ciudades"].values()))
+
+    salida= pais_servicio.evaluar_dia(entrada)
+
+    #modificadores que se aplicaran mañana
+    #.model_dump() convierte el obj de pydantic de santi en un diccionario normal
+    #by_alies=true hace que la clave salga como global y no como global_ que es el nombre que uso santi porque global es palabra reservada en py
+    estado["modificadores"] = salida.modificadores_contagio.model_dump(by_alias=True)
+
+    #todo lo del país (cura, alerta, noticias…), para el frontend.
+    estado["pais"] = salida.model_dump(by_alias=True)
 
     if sum (ciudad["sanos"] for ciudad in estado["ciudades"].values()) == 0:
         estado["resultado"]="ganada"
+
+    if estado["resultado"] is None and salida.cura_pct >= 100:
+        estado["resultado"] = "perdida"
 
     return estado
 
@@ -331,13 +384,13 @@ def avanzar_dia():
 
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
-    iniciar_partida(1,"virus", "Bogotá")
-    for _ in range(30):
+    pais_servicio.reiniciar_pais()          # solo para la prueba: rutas abiertas y país limpio
+    iniciar_partida(1, "virus", "Bogotá")
+    for _ in range(40):
         avanzar_dia()
-        print(estado["dia"], estado["muertes_totales"], estado["eventos_dia"])
+        print(estado["dia"], estado["muertes_totales"],
+            estado["pais"]["nivel_alerta"], estado["pais"]["cura_pct"],
+            len(estado["pais"]["decisiones_dia"]))
     conexiones.cerrar_conexiones()
-
-
-
 
 
