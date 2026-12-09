@@ -4,6 +4,25 @@ import { MapContainer, TileLayer, Popup, CircleMarker, Polyline } from 'react-le
 
 //no se usa ni usestate ni useeffect porque las ciudades y rutas llegan hechas
 
+function estilo_ruta(estadoRuta){
+
+    if (estadoRuta=== "abierta"){
+        return {color:"#1565c0",  weight: 3, opacity: 0.9}
+    }
+    else if (estadoRuta==="restringida"){
+
+        return {color: "#64b5f6", weight: 2, dashArray: "6, 6", opacity: 0.8 }
+
+
+    }else if (estadoRuta==="casi_cerrada"){
+
+        return {color:"#90a4ae", weight: 1, dashArray: "2, 6", opacity: 0.6 }
+    }else{
+
+        return {color:"gray"}
+    }   
+
+}
 
 
 function porcentaje_a_color(pct, sanos){
@@ -58,11 +77,17 @@ function MapaJuego({ciudades,rutas,estado}){
     //console.log(rutas)
     
     const listaRutas = rutas.map (
-        ruta =>
-        <Polyline key={`${ruta.origen}-${ruta.destino}-${ruta.tipo}`} positions={[latitud_longitud[ruta.origen],latitud_longitud[ruta.destino]]}>
+        ruta => {
+        
+       
+
+        return <Polyline key={`${ruta.origen}-${ruta.destino}-${ruta.tipo}`} positions={[latitud_longitud[ruta.origen],latitud_longitud[ruta.destino]]} pathOptions={estilo_ruta(ruta.estado)}>
 
 
         </Polyline>
+        
+        
+        }
 
     );
 
