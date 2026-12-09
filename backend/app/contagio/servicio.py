@@ -10,11 +10,8 @@ def obtener_total_ciudades():
 
 
 def obtener_mapa():
-
-    ciudades=repositorio.obtener_ciudades()
-    rutas=repositorio.obtener_rutas()
-
-    return Mapa(rutas=rutas,ciudades=ciudades)
+    mapa = repositorio.obtener_mapa_con_cache()
+    return Mapa(ciudades=mapa["ciudades"], rutas=mapa["rutas"])
 
 
 def iniciar_partida(partida_id,agente,ciudad_inicial):

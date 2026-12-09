@@ -350,7 +350,7 @@ def avanzar_dia():
         estado["hubo_muerte"] = True
 
 
-    rutas= repositorio.obtener_rutas()
+    rutas= repositorio.obtener_rutas_con_cache()
     contagio_entre_ciudades(rutas)
 
 
