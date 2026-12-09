@@ -533,6 +533,8 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 | POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `Partida` con `"estado": "activa"` — error `409` si no está `pausada`; `404` si no existe | PROVISIONAL |
 | POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `Partida` con `"estado": "ganada"` y `"terminada_en": "2026-12-08T15:30:00"` — error `409` si ya terminó; `404` si no existe; `422` si `resultado` no es válido. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
 | GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "fecha": "2026-12-08T15:30:00"}]` (máximo 10; `fecha` = `terminada_en` en ISO) | PROVISIONAL |
+| GET | `/partidas/en-curso` | rol 4 | — | `Partida` en estado `activa` o `pausada` — error `404` si no hay ninguna. Busca el id en Redis (`partida:activa`) y, si no está, en PostgreSQL | PROVISIONAL |
+| GET | `/partidas/{id}` | rol 4 | `id` | `Partida` — error `404` si no existe. Se usa en la pantalla de Fin de partida | PROVISIONAL |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
@@ -550,4 +552,4 @@ Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`
 Por qué se cachean:
 
 - `ranking:top10`: la pantalla de ranking se abre muchas veces y el resultado cambia solo cuando termina una partida, así que no vale la pena repetir el `JOIN` con `ORDER BY` cada vez.
-- `partida:activa`: casi todas las acciones del juego necesitan saber cuál es la partida en curso; leer una clave de Redis evita un `SELECT` a PostgreSQL en cada día y en cada endpoint.
+- `partida:activa`: casi todas las acciones del juego necesitan saber cuál es la partida en curso; leer una clave de Redis evita un `SELECT` a PostgreSQL en cada día y en cada endpoint. Se lee en `GET /partidas/en-curso` con cache-aside: primero Redis; si la clave no está, se busca en PostgreSQL y se vuelve a guardar. Si la clave apunta a una partida que ya terminó (dato viejo), se borra y se responde 404.

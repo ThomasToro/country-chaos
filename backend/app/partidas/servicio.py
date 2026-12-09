@@ -106,6 +106,37 @@ def obtener_ranking():
     return filas
 
 
+# Devuelve la partida o lanza LookupError si no existe (GET /partidas/{id}).
+def obtener(partida_id):
+    return _buscar_partida(partida_id)
+
+
+# Partida activa o pausada con cache-aside: el id sale de Redis (partida:activa); si no está, de PostgreSQL.
+def obtener_en_curso():
+    inicio = time.perf_counter()
+
+    partida_id = repositorio.leer_partida_activa()
+    if partida_id is not None:
+        origen = "Redis"
+        partida = repositorio.obtener_partida(partida_id)
+        # Dato viejo: la clave apunta a una partida que ya no existe o ya terminó
+        if partida is None or partida["estado"] not in ("activa", "pausada"):
+            repositorio.borrar_partida_activa()
+            partida = None
+    else:
+        origen = "PostgreSQL"
+        partida = repositorio.obtener_partida_en_curso()
+        if partida is not None:
+            repositorio.guardar_partida_activa(partida["id"])
+
+    ms = (time.perf_counter() - inicio) * 1000
+    print(f"[en-curso] desde {origen} en {ms:.2f} ms")
+
+    if partida is None:
+        raise LookupError("No hay ninguna partida en curso")
+    return partida
+
+
 # La usa el motor en /contagio/avanzar-dia para no avanzar partidas pausadas.
 # True solo si la partida existe y está 'activa'; en cualquier otro caso False, sin excepciones.
 def esta_activa(partida_id):

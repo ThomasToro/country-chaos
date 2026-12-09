@@ -42,6 +42,21 @@ def terminar(partida_id: int, datos: TerminarIn):
     except LookupError as e:
         raise HTTPException(404, detail=str(e))
 
+#OJO: /ranking y /en-curso van antes de /{partida_id}; si no, FastAPI intenta convertir "en-curso" a int y responde 422
 @router.get("/ranking", response_model=list[FilaRanking])
 def ranking():
     return servicio.obtener_ranking()
+
+@router.get("/en-curso", response_model=Partida)
+def en_curso():
+    try:
+        return servicio.obtener_en_curso()
+    except LookupError as e:
+        raise HTTPException(404, detail=str(e))
+
+@router.get("/{partida_id}", response_model=Partida)
+def obtener(partida_id: int):
+    try:
+        return servicio.obtener(partida_id)
+    except LookupError as e:
+        raise HTTPException(404, detail=str(e))

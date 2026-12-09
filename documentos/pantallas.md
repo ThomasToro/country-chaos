@@ -42,7 +42,7 @@ flowchart TD
 - **Muestra:** título del juego y los botones Nueva partida, Ranking e Historia. Si hay una partida en curso (`activa` o `pausada`), muestra además **"Continuar partida"**.
 - **El jugador puede:** ir a Nueva partida, Ranking o Historia, o continuar la partida en curso.
 - **Endpoints:**
-  - [FALTA] `GET /partidas/en-curso`: al abrir el menú. Si responde 200, aparece "Continuar partida"; si responde 404, no aparece.
+  - [EXISTE] `GET /partidas/en-curso`: al abrir el menú. Si responde 200, aparece "Continuar partida"; si responde 404, no aparece.
   - [EXISTE] `POST /partidas/{id}/reanudar`: al pulsar "Continuar partida" con la partida `pausada`, antes de entrar a Juego.
 - **Lleva a:** Nueva partida, Juego (con "Continuar partida"), Ranking o Historia.
 
@@ -102,7 +102,7 @@ flowchart TD
 - **El jugador puede:** ver el ranking o volver al menú.
 - **Endpoints:**
   - [INCOMPLETO] Los datos se arman con el último `POST /contagio/avanzar-dia` (muertes por ciudad) y con `GET /mutaciones/enfermedades/{id}` (mutaciones).
-  - [FALTA] `GET /partidas/{id}`: la `Partida` (estado, días, fechas). Rol 4, siguiente paso.
+  - [EXISTE] `GET /partidas/{id}`: la `Partida` (estado, días, fechas).
   - [INCOMPLETO] `dia_actual` de la partida queda en 0, porque el motor todavía no llama a `partidas.servicio.guardar_dia()` (pendiente con Thomas).
 - **Lleva a:** Ranking o Menú.
 
@@ -129,8 +129,6 @@ flowchart TD
 | JSON único del estado del día (sección 7 del contrato): ciudades, puntos, `cura_pct`, alerta y noticias | Juego | Thomas (motor) + rol 4 |
 | Que `avanzar-dia` rechace partidas pausadas o terminadas | Juego / Pausa | Thomas |
 | Crear el nodo `:Enfermedad` con `id = str(partida_id)` | Juego (mutaciones) | Diana |
-| `GET /partidas/en-curso`: la partida `activa` o `pausada`, o 404 si no hay. Lee primero la clave `partida:activa` de Redis y solo consulta PostgreSQL si la clave no está | Menú principal ("Continuar partida") | rol 4 (siguiente paso) |
-| `GET /partidas/{id}`: la `Partida` | Fin de partida | rol 4 (siguiente paso) |
 | Llamada del motor a `guardar_dia` y `terminar` | Fin de partida / Ranking | Thomas |
 
 ## Verificación contra el enunciado (sección 6 "La interfaz y la visualización")
