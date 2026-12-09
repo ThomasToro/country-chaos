@@ -488,6 +488,14 @@ Transiciones de `estado`: `activa → pausada → activa`, y `activa | pausada �
 | Se guardan `puntos_ganados` y `puntos_disponibles` | Con los dos se ve cuánto ganó y cuánto gastó cada día | Solo el saldo: no se distingue ganancia de gasto |
 | `cura_pct` aquí además de en `historial_pais_dia` | Este historial lo escribe partidas y sirve para la pantalla de fin de partida sin depender del módulo país | Leer siempre de `historial_pais_dia`: acopla partidas al país |
 
+### Funciones públicas de `partidas.servicio` (para otros módulos)
+
+| Función | Quién la llama | Qué hace |
+|---|---|---|
+| `guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct)` | Motor, al cerrar cada día | Guarda `historial_ciudad_dia` y `historial_partida_dia` y actualiza `dia_actual`. `ciudades` es una lista de `{nombre, sanos, infectados, muertos}`; `nombre` se guarda en la columna `ciudad` |
+| `terminar(partida_id, resultado)` | Motor, al detectar el fin; también el endpoint `/terminar` | Pasa la partida a `"ganada"` o `"perdida"` y borra `ranking:top10` y `partida:activa` de Redis |
+| `esta_activa(partida_id) -> bool` | Motor, en `/contagio/avanzar-dia` | `True` solo si la partida existe y está `"activa"`; `False` si no existe, está pausada o terminó. No lanza excepciones |
+
 ### Pendiente de acordar con el equipo
 
 - **Diana:** función `mutaciones.servicio.crear_enfermedad(enfermedad_id, nombre, agente)` que cree el nodo `:Enfermedad` (con `puntos = 0`) y lo conecte con `:ES_DE_TIPO` a su `:TipoAgente`. Partidas la llamará al crear la partida con `enfermedad_id = str(partida_id)`.
@@ -520,11 +528,13 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 | GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
 | POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
 | POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
-| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `{"id": 7, "jugador": "Ana", "estado": "activa", "dia_actual": 0, "agente": "virus", "ciudad_inicial": "Bogotá", "enfermedad_id": "7"}` — error `409` si ya hay una partida activa o pausada | PROVISIONAL |
-| POST | `/partidas/{id}/pausar` | rol 4 | `id` | `{"id": 7, "estado": "pausada"}` — error `409` si no está `activa` | PROVISIONAL |
-| POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `{"id": 7, "estado": "activa"}` — error `409` si no está `pausada` | PROVISIONAL |
-| POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `{"id": 7, "estado": "ganada", "dia_actual": 42, "terminada_en": "2026-12-08T15:30:00"}` — error `409` si ya terminó. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
-| GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "terminada_en": "2026-12-08T15:30:00"}]` (máximo 10) | PROVISIONAL |
+| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `201` con `Partida`: `{"id": 7, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá", "estado": "activa", "dia_actual": 0, "creado_en": "2026-12-08T15:00:00", "terminada_en": null}`. El id de la enfermedad en Neo4j es `str(id)`. Error `409` si ya hay una partida activa o pausada; `422` si `agente` no es válido | PROVISIONAL |
+| POST | `/partidas/{id}/pausar` | rol 4 | `id` | `Partida` (igual que arriba) con `"estado": "pausada"` — error `409` si no está `activa`; `404` si no existe | PROVISIONAL |
+| POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `Partida` con `"estado": "activa"` — error `409` si no está `pausada`; `404` si no existe | PROVISIONAL |
+| POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `Partida` con `"estado": "ganada"` y `"terminada_en": "2026-12-08T15:30:00"` — error `409` si ya terminó; `404` si no existe; `422` si `resultado` no es válido. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
+| GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "fecha": "2026-12-08T15:30:00"}]` (máximo 10; `fecha` = `terminada_en` en ISO) | PROVISIONAL |
+| GET | `/partidas/en-curso` | rol 4 | — | `Partida` en estado `activa` o `pausada` — error `404` si no hay ninguna. Busca el id en Redis (`partida:activa`) y, si no está, en PostgreSQL | PROVISIONAL |
+| GET | `/partidas/{id}` | rol 4 | `id` | `Partida` — error `404` si no existe. Se usa en la pantalla de Fin de partida | PROVISIONAL |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
@@ -542,4 +552,4 @@ Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`
 Por qué se cachean:
 
 - `ranking:top10`: la pantalla de ranking se abre muchas veces y el resultado cambia solo cuando termina una partida, así que no vale la pena repetir el `JOIN` con `ORDER BY` cada vez.
-- `partida:activa`: casi todas las acciones del juego necesitan saber cuál es la partida en curso; leer una clave de Redis evita un `SELECT` a PostgreSQL en cada día y en cada endpoint.
+- `partida:activa`: casi todas las acciones del juego necesitan saber cuál es la partida en curso; leer una clave de Redis evita un `SELECT` a PostgreSQL en cada día y en cada endpoint. Se lee en `GET /partidas/en-curso` con cache-aside: primero Redis; si la clave no está, se busca en PostgreSQL y se vuelve a guardar. Si la clave apunta a una partida que ya terminó (dato viejo), se borra y se responde 404.

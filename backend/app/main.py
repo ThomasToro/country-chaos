@@ -9,6 +9,8 @@ from app.contagio.router import router as contagio_router
 from app.mutaciones.router import router as mutaciones_router
 from app.mutaciones import repositorio as repositorio_mutaciones
 from app.pais.router import router as pais_router
+from app.partidas.router import router as partidas_router
+from app.partidas import servicio as partidas_servicio
 
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 async def lifespan(app: FastAPI):
 
     conexiones.abrir_conexiones()
-    repositorio_mutaciones.crear_tablas()
+    partidas_servicio.al_arrancar_servidor()
 
     yield
 
@@ -40,6 +42,7 @@ app.add_middleware(
 app.include_router(contagio_router, prefix="/contagio", tags=["contagio"])
 app.include_router(mutaciones_router, prefix="/mutaciones", tags=["mutaciones"])
 app.include_router(pais_router, prefix="/pais", tags=["pais"])
+app.include_router(partidas_router, prefix="/partidas", tags=["partidas"])
 
 
 @app.get("/health")
