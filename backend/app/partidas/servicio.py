@@ -106,6 +106,13 @@ def obtener_ranking():
     return filas
 
 
+# La usa el motor en /contagio/avanzar-dia para no avanzar partidas pausadas.
+# True solo si la partida existe y está 'activa'; en cualquier otro caso False, sin excepciones.
+def esta_activa(partida_id):
+    partida = repositorio.obtener_partida(partida_id)
+    return partida is not None and partida["estado"] == "activa"
+
+
 # La llama el motor (Thomas) al cerrar cada día: guarda el historial por ciudad y el de la partida.
 def guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct):
     repositorio.guardar_historial_ciudades(partida_id, dia, ciudades)

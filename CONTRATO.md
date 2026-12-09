@@ -488,6 +488,14 @@ Transiciones de `estado`: `activa → pausada → activa`, y `activa | pausada �
 | Se guardan `puntos_ganados` y `puntos_disponibles` | Con los dos se ve cuánto ganó y cuánto gastó cada día | Solo el saldo: no se distingue ganancia de gasto |
 | `cura_pct` aquí además de en `historial_pais_dia` | Este historial lo escribe partidas y sirve para la pantalla de fin de partida sin depender del módulo país | Leer siempre de `historial_pais_dia`: acopla partidas al país |
 
+### Funciones públicas de `partidas.servicio` (para otros módulos)
+
+| Función | Quién la llama | Qué hace |
+|---|---|---|
+| `guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct)` | Motor, al cerrar cada día | Guarda `historial_ciudad_dia` y `historial_partida_dia` y actualiza `dia_actual`. `ciudades` es una lista de `{nombre, sanos, infectados, muertos}`; `nombre` se guarda en la columna `ciudad` |
+| `terminar(partida_id, resultado)` | Motor, al detectar el fin; también el endpoint `/terminar` | Pasa la partida a `"ganada"` o `"perdida"` y borra `ranking:top10` y `partida:activa` de Redis |
+| `esta_activa(partida_id) -> bool` | Motor, en `/contagio/avanzar-dia` | `True` solo si la partida existe y está `"activa"`; `False` si no existe, está pausada o terminó. No lanza excepciones |
+
 ### Pendiente de acordar con el equipo
 
 - **Diana:** función `mutaciones.servicio.crear_enfermedad(enfermedad_id, nombre, agente)` que cree el nodo `:Enfermedad` (con `puntos = 0`) y lo conecte con `:ES_DE_TIPO` a su `:TipoAgente`. Partidas la llamará al crear la partida con `enfermedad_id = str(partida_id)`.

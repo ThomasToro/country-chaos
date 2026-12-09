@@ -96,9 +96,10 @@ def marcar_en_curso_como_perdidas():
 
 
 # Guarda sanos, infectados y muertos de cada ciudad en un día (si el día ya existe, lo reemplaza).
+# ciudades es la lista que manda el motor: [{nombre, sanos, infectados, muertos}]; nombre va a la columna ciudad.
 def guardar_historial_ciudades(partida_id, dia, ciudades):
     filas = [
-        (partida_id, dia, c["ciudad"], c["sanos"], c["infectados"], c["muertos"])
+        (partida_id, dia, c["nombre"], c["sanos"], c["infectados"], c["muertos"])
         for c in ciudades
     ]
     with conexiones.conexion_pg.cursor() as cur:
