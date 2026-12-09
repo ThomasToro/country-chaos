@@ -1,6 +1,9 @@
 #las consusltas en cypher, sql, redis incluido el patron del cache
 #buscar primero en redis y si no está miramos en la base
 
+import time
+import json
+
 from app.comun import conexiones
 
 def contar_ciudades():
@@ -43,6 +46,45 @@ def obtener_rutas():
 
     return resultado
 
+def obtener_rutas_con_cache():
+
+    inicio= time.perf_counter()
+
+    rutas= conexiones.cliente_redis.get("mapa:rutas:activas")
+
+    #si lo encuentra lo retorno
+    if rutas is not None:
+        print(f"[rutas] desde Redis en {(time.perf_counter() - inicio) * 1000:.2f} ms")
+        return json.loads(rutas)
+
+    #sino
+    rutas= obtener_rutas()
+
+    conexiones.cliente_redis.set("mapa:rutas:activas", json.dumps(rutas), ex=300)
+
+
+    print(f"[rutas] desde Neo4j en {(time.perf_counter() - inicio) * 1000:.2f} ms")
+
+    return rutas
+    
+def obtener_mapa_con_cache():
+
+    inicio= time.perf_counter()
+    mapa= conexiones.cliente_redis.get("mapa:completo")
+
+    if mapa is not None:
+        print(f"[mapa] desde Redis en {(time.perf_counter() - inicio) * 1000:.2f} ms")
+        return json.loads(mapa) 
+
+    #sino
+
+    mapa = {"ciudades": obtener_ciudades(), "rutas": obtener_rutas()}
+    conexiones.cliente_redis.set("mapa:completo", json.dumps(mapa), ex=300)
+    print(f"[mapa] desde Neo4j en {(time.perf_counter() - inicio) * 1000:.2f} ms")
+    
+    return mapa
+
+    
 
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
