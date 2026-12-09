@@ -147,7 +147,19 @@ def iniciar_partida(partida_id, agente, ciudad_inicial):
 
     ciudades={}
 
+        
+    if not resultado:
+        raise ValueError("No hay ciudades en Neo4j, corre python -m scripts.cargar_mapa en consola. ")
 
+    set_ciudades= set()
+
+    for ciudad in resultado:
+        set_ciudades.add(ciudad["nombre"])
+
+    if ciudad_inicial not in set_ciudades: 
+        raise ValueError(f"La ciudad {ciudad_inicial} no está en la lista de ciudades")
+
+    
 
     for ciudad in resultado:
         if ciudad["nombre"]==ciudad_inicial:
@@ -307,7 +319,7 @@ def muertes_y_recuperados(ciudad,atributos):
 def avanzar_dia():
 
     global estado
-    total=0
+    
     global eventos
     eventos={
         "primera_muerte":False,
@@ -378,10 +390,20 @@ def avanzar_dia():
     if estado["resultado"] is None and salida.cura_pct >= 100:
         estado["resultado"] = "perdida"
 
+    from app.partidas import servicio as partidas_servicio
+
+    #puntos en 0 hasta que Diana tenga sumar_puntos_dia
+    partidas_servicio.guardar_dia(estado["partida_id"],estado["dia"], list(estado["ciudades"].values()),puntos_ganados=0,puntos_disponibles=0,cura_pct=salida.cura_pct)
+
+    if estado["resultado"] is not None:
+        partidas_servicio.terminar(estado["partida_id"],estado["resultado"])
+
+
+
     return estado
 
 
-
+"""
 if __name__ == "__main__":
     conexiones.abrir_conexiones()
     pais_servicio.reiniciar_pais()          # solo para la prueba: rutas abiertas y país limpio
@@ -393,4 +415,4 @@ if __name__ == "__main__":
             len(estado["pais"]["decisiones_dia"]))
     conexiones.cerrar_conexiones()
 
-
+"""

@@ -1,7 +1,7 @@
 # las reglas: si se puede comprar algo, como cambian los atributos , como se propaga el contagio y demas
 
 from app.contagio import repositorio
-from app.contagio.esquemas import TotalCiudades, Mapa, IniciarPartida, EstadoPartida
+from app.contagio.esquemas import TotalCiudades, Mapa, EstadoPartida
 from app.contagio import motor
 
 def obtener_total_ciudades():
