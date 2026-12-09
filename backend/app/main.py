@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.contagio.router import router as contagio_router
 from app.mutaciones.router import router as mutaciones_router
+from app.mutaciones import repositorio as repositorio_mutaciones
 from app.pais.router import router as pais_router
 
 
@@ -19,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 async def lifespan(app: FastAPI):
 
     conexiones.abrir_conexiones()
+    repositorio_mutaciones.crear_tablas()
 
     yield
 

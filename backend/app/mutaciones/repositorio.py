@@ -185,3 +185,44 @@ def registrar_compra(enfermedad_id, codigo, dia, costo):
         enfermedad_id=enfermedad_id, codigo=codigo, dia=dia, costo=costo,
     )
     return records[0]["puntos"]
+
+#PostgreSQL: enfermedades
+
+def crear_tablas():
+    conexiones.conexion_pg.execute(
+        """
+        CREATE TABLE IF NOT EXISTS enfermedades (
+            id TEXT PRIMARY KEY,
+            nombre TEXT NOT NULL,
+            agente TEXT NOT NULL,
+            creada_en TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """
+    )
+
+
+def existe_agente(agente):
+    records = _correr(
+        "MATCH (t:TipoAgente {nombre: $agente}) RETURN count(t) AS n",
+        agente=agente,
+    )
+    return records[0]["n"] > 0
+
+
+def crear_enfermedad(enfermedad_id, nombre, agente):
+    # Si algo falla dentro del bloque, PostgreSQL deshace el INSERT
+    with conexiones.conexion_pg.transaction():
+        conexiones.conexion_pg.execute(
+            "INSERT INTO enfermedades (id, nombre, agente) VALUES (%s, %s, %s)",
+            (enfermedad_id, nombre, agente),
+        )
+        creados = _correr(
+            """
+            MATCH (t:TipoAgente {nombre: $agente})
+            CREATE (e:Enfermedad {id: $enfermedad_id, nombre: $nombre})-[:ES_DE_TIPO]->(t)
+            RETURN e.id AS id
+            """,
+            enfermedad_id=enfermedad_id, nombre=nombre, agente=agente,
+        )
+        if not creados:
+            raise RuntimeError(f"No se creó el nodo de la enfermedad: el agente {agente} no existe en Neo4j")

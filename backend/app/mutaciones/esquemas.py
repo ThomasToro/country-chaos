@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from typing import Literal
 
 class ResumenCarga(BaseModel):
     cumple_criterios: bool
@@ -59,3 +60,7 @@ class CompraOut(BaseModel):
     dia: int
     costo_pagado: int
     puntos_restantes: int
+
+class NuevaEnfermedad(BaseModel):
+    nombre: str = Field(min_length=1, max_length=60)
+    agente: Literal["virus", "bacteria", "hongo", "parasito"]

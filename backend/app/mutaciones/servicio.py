@@ -1,9 +1,10 @@
 import csv
+import uuid
 from pathlib import Path
 from dataclasses import dataclass
 
 from app.mutaciones import repositorio 
-from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraOut, EstadoEnfermedad, MutacionDisponible
+from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraOut, EstadoEnfermedad, MutacionDisponible, NuevaEnfermedad
 
 RUTA_CSV = Path(__file__).resolve().parents[2] / "scripts" / "datos" / "mutaciones.csv"
 
@@ -221,3 +222,16 @@ def comprar(enfermedad_id: str, codigo: str, dia: int) -> CompraOut:
     validar_compra(codigo, set(disponibles), enf["puntos"], costo)
     puntos = repositorio.registrar_compra(enfermedad_id, codigo, dia, costo)
     return CompraOut(codigo=codigo, dia=dia, costo_pagado=costo, puntos_restantes=puntos)
+
+class AgenteNoCargado(RuntimeError):
+    pass
+
+
+def crear_enfermedad(datos: NuevaEnfermedad) -> EstadoEnfermedad:
+    if not repositorio.existe_agente(datos.agente):
+        raise AgenteNoCargado(
+            f"El agente {datos.agente} no existe en Neo4j. Carga el árbol con POST /mutaciones/arbol/cargar"
+        )
+    enfermedad_id = str(uuid.uuid4())
+    repositorio.crear_enfermedad(enfermedad_id, datos.nombre, datos.agente)
+    return obtener_estado(enfermedad_id)

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from app.mutaciones import servicio
 from typing import Literal
-from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraIn, CompraOut, EstadoEnfermedad, MutacionDisponible
+from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraIn, CompraOut, EstadoEnfermedad, MutacionDisponible, NuevaEnfermedad
 
 router = APIRouter()
 
@@ -36,4 +36,12 @@ def comprar(enfermedad_id: str, compra: CompraIn):
     except servicio.EnfermedadNoEncontrada as e:
         raise HTTPException(status_code=404, detail=str(e))
     except servicio.CompraInvalida as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@router.post("/enfermedades", response_model=EstadoEnfermedad, status_code=201)
+def crear_enfermedad(datos: NuevaEnfermedad):
+    try:
+        return servicio.crear_enfermedad(datos)
+    except servicio.AgenteNoCargado as e:
         raise HTTPException(status_code=409, detail=str(e))
