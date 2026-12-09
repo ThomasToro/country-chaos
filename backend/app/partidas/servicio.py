@@ -8,6 +8,7 @@ import time
 from app.partidas import repositorio
 from app.partidas.esquemas import PartidaIn
 from app.pais import servicio as pais_servicio
+from app.contagio import servicio as contagio_servicio
 
 
 # Busca la partida y lanza LookupError si no existe.
@@ -24,14 +25,6 @@ def crear_partida(datos: PartidaIn):
     if en_curso is not None:
         raise ValueError(f"Ya hay una partida en curso (id {en_curso['id']}, {en_curso['estado']})")
 
-    # Primero se reinician el país y las rutas en Neo4j: si esto falla, no queda nada guardado en PostgreSQL.
-    pais_servicio.reiniciar_pais()
-
-    # PENDIENTE (Thomas): exponer en contagio.servicio una función iniciar_partida(agente, ciudad_inicial)
-    # que llame a motor.iniciar_partida(agente, ciudad_inicial). Hoy solo existe en contagio/motor.py,
-    # y la regla del README es llamar al servicio de otro módulo. Cuando exista:
-    # contagio_servicio.iniciar_partida(datos.agente, datos.ciudad_inicial)
-
     jugador_id = repositorio.obtener_o_crear_jugador(datos.jugador)
     partida_id = repositorio.crear_partida_y_enfermedad(
         jugador_id, datos.ciudad_inicial, datos.nombre_enfermedad, datos.agente
@@ -39,6 +32,17 @@ def crear_partida(datos: PartidaIn):
 
     # PENDIENTE (Diana): mutaciones.servicio.crear_enfermedad(str(partida_id), nombre, agente)
     # mutaciones_servicio.crear_enfermedad(str(partida_id), datos.nombre_enfermedad, datos.agente)
+
+    # Reiniciar el país (rutas abiertas, cura en 0) y arrancar el motor en memoria.
+    # Si alguno falla, la partida ya existe en PostgreSQL como 'activa' y bloquearía las nuevas
+    # (solo se permite una en curso). Por eso se marca 'perdida', se borra partida:activa y se relanza el error.
+    try:
+        pais_servicio.reiniciar_pais()
+        contagio_servicio.iniciar_partida(partida_id, datos.agente, datos.ciudad_inicial)
+    except Exception:
+        repositorio.cambiar_estado(partida_id, "perdida")
+        repositorio.borrar_partida_activa()
+        raise
 
     repositorio.guardar_partida_activa(partida_id)
     return repositorio.obtener_partida(partida_id)
@@ -100,6 +104,44 @@ def obtener_ranking():
     ms = (time.perf_counter() - inicio) * 1000
     print(f"[ranking] desde {origen} en {ms:.2f} ms")
     return filas
+
+
+# Devuelve la partida o lanza LookupError si no existe (GET /partidas/{id}).
+def obtener(partida_id):
+    return _buscar_partida(partida_id)
+
+
+# Partida activa o pausada con cache-aside: el id sale de Redis (partida:activa); si no está, de PostgreSQL.
+def obtener_en_curso():
+    inicio = time.perf_counter()
+
+    partida_id = repositorio.leer_partida_activa()
+    if partida_id is not None:
+        origen = "Redis"
+        partida = repositorio.obtener_partida(partida_id)
+        # Dato viejo: la clave apunta a una partida que ya no existe o ya terminó
+        if partida is None or partida["estado"] not in ("activa", "pausada"):
+            repositorio.borrar_partida_activa()
+            partida = None
+    else:
+        origen = "PostgreSQL"
+        partida = repositorio.obtener_partida_en_curso()
+        if partida is not None:
+            repositorio.guardar_partida_activa(partida["id"])
+
+    ms = (time.perf_counter() - inicio) * 1000
+    print(f"[en-curso] desde {origen} en {ms:.2f} ms")
+
+    if partida is None:
+        raise LookupError("No hay ninguna partida en curso")
+    return partida
+
+
+# La usa el motor en /contagio/avanzar-dia para no avanzar partidas pausadas.
+# True solo si la partida existe y está 'activa'; en cualquier otro caso False, sin excepciones.
+def esta_activa(partida_id):
+    partida = repositorio.obtener_partida(partida_id)
+    return partida is not None and partida["estado"] == "activa"
 
 
 # La llama el motor (Thomas) al cerrar cada día: guarda el historial por ciudad y el de la partida.

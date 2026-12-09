@@ -80,11 +80,13 @@ El entorno virtual (`.venv`) hay que activarlo cada vez que abras una terminal n
 
 ### 3.1 Crear las tablas
 
-Con los contenedores arriba y el venv activado, desde `backend/`:
+**Este paso es OBLIGATORIO antes de jugar**: sin las tablas, crear una partida falla. Con los contenedores arriba y el venv activado, desde `backend/`:
 
 ```bash
 python -m scripts.crear_tablas
 ```
+
+**Crea también las tablas del país (`decisiones_pais` e `historial_pais_dia`)**, porque tienen FK a `partidas` y deben crearse después de ella.
 
 Imprime las 7 tablas de PostgreSQL. Se puede correr varias veces sin borrar ni duplicar nada.
 
