@@ -115,6 +115,7 @@ function PanelMutaciones({ estado }) {
     const [comprando, setComprando] = useState(null);
     const [mensaje, setMensaje] = useState(null);
 
+    const hayEstado = Boolean(estado);
     const diaActual = estado?.dia ?? 0;
 
     const cargarDatos = useCallback(async (id) => {
@@ -127,9 +128,9 @@ function PanelMutaciones({ estado }) {
         setDisponibles(aLista(datosDisponibles));
     }, []);
 
-    // Refresca al cargar y cada vez que cambia el estado de la partida
+    // Refresca al cargar y cada vez que cambia el día.
     useEffect(() => {
-        if (!estado) return;
+        if (!hayEstado) return;
 
         let cancelado = false;
 
@@ -153,7 +154,7 @@ function PanelMutaciones({ estado }) {
         return () => {
             cancelado = true;
         };
-    }, [estado, cargarDatos]);
+    }, [hayEstado, diaActual, cargarDatos]);
 
     const puntos = Number(
         enfermedad?.puntos_disponibles ?? enfermedad?.puntos ?? 0
@@ -238,7 +239,7 @@ function PanelMutaciones({ estado }) {
                         <div className="exp-mut-hoja-header">
                             <div className="exp-mut-doc-meta">
                                 <span className="exp-mut-doc-org">Laboratorio de evolución</span>
-                                <h2 className="exp-mut-doc-titulo">Árbol de mutaciones</h2>
+                                <h2 className="exp-mut-doc-titulo">Mutaciones</h2>
                             </div>
                             <span className="exp-mut-sello" aria-label="Puntos disponibles">
                                 {puntos} pts
