@@ -1,0 +1,243 @@
+/* Pantallas de partidas (menú, nueva partida, pausa, ranking, historia).
+ * Mismo estilo "expediente" que Contagio.css y PanelPais.css: papel, tinta y sello.
+ * Todo va bajo `.exp-part-*` para no chocar con `.exp-cont-*` ni `.exp-pais-*`. */
+
+.exp-part-capa {
+  --papel: #efe8d8;
+  --papel-claro: #f6f1e5;
+  --papel-kraft: #e2d7be;
+  --tinta: #1d1a16;
+  --tinta-suave: #453d31;
+  --regla: #bfb296;
+  --borde: #2a241d;
+  --sello: #4a5548;
+  --sello-fondo: rgba(74, 85, 72, 0.08);
+  --error: #a61c1c;
+  --sombra: 4px 4px 0 rgba(29, 26, 22, 0.28);
+  --serif: Georgia, "Times New Roman", Times, serif;
+  --mono: "Courier New", Courier, monospace;
+
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--papel-kraft);
+  color: var(--tinta);
+  font-family: var(--mono);
+}
+
+.exp-part-capa *,
+.exp-part-capa *::before,
+.exp-part-capa *::after {
+  box-sizing: border-box;
+}
+
+/* Hoja de papel */
+.exp-part-hoja {
+  width: 100%;
+  max-width: 520px;
+  background: var(--papel);
+  border: 1.5px solid var(--borde);
+  box-shadow: var(--sombra);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exp-part-hoja--menu {
+  max-width: 380px;
+  align-items: center;
+  text-align: center;
+}
+
+.exp-part-org {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-part-titulo {
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--borde);
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  align-self: stretch;
+}
+
+.exp-part-titulo--chico {
+  font-size: 1.4rem;
+}
+
+/* Sello de goma, ligeramente torcido */
+.exp-part-sello {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 2px solid var(--sello);
+  outline: 1px solid var(--sello);
+  outline-offset: -5px;
+  color: var(--sello);
+  background: var(--sello-fondo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+
+/* Botones */
+.exp-part-botones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+}
+
+.exp-part-botones--fila {
+  flex-direction: row;
+}
+
+.exp-part-botones--fila .exp-part-btn {
+  flex: 1;
+}
+
+.exp-part-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--borde);
+  background: var(--tinta);
+  color: var(--papel-claro);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(29, 26, 22, 0.28);
+}
+
+.exp-part-btn--claro {
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+.exp-part-btn:hover:not(:disabled) {
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+.exp-part-btn--claro:hover:not(:disabled) {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.exp-part-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(29, 26, 22, 0.28);
+}
+
+.exp-part-btn:disabled {
+  background: var(--papel-kraft);
+  color: var(--tinta-suave);
+  border-style: dashed;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.exp-part-btn-nota {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* Formulario */
+.exp-part-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.exp-part-etiqueta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-part-input {
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 1.5px solid var(--borde);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font-family: var(--serif);
+  font-size: 0.95rem;
+}
+
+.exp-part-input:focus {
+  outline: 1.5px solid var(--sello);
+  outline-offset: 1px;
+}
+
+.exp-part-agentes {
+  border: 1px solid var(--regla);
+  padding: 8px 10px 10px;
+}
+
+.exp-part-agentes legend {
+  padding: 0 4px;
+}
+
+.exp-part-agente {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.exp-part-agente input {
+  margin-top: 3px;
+  accent-color: var(--tinta);
+}
+
+.exp-part-agente--elegido {
+  border-color: var(--borde);
+  background: var(--papel-claro);
+}
+
+.exp-part-agente-texto {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
+}
+
+/* Mensaje de error (mismo rojo que el resto del expediente) */
+.exp-part-error {
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--error);
+  border-left: 3px solid var(--error);
+  background: rgba(166, 28, 28, 0.06);
+  color: var(--error);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: left;
+  align-self: stretch;
+}
