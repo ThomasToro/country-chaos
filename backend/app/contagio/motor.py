@@ -15,6 +15,9 @@ REDUCCION_MUERTES_URBANO=0.35
 ESCALA_RAPIDEZ=0.25
 INFECTADOS_INICIALES_PACIENTE_CERO=10
 PROBABILIDAD_P_BROTE=0.01
+# Se gana cuando los sanos del país quedan en el 5 % o menos de la población inicial total.
+# Con 0 exacto no se podía ganar: los recuperados vuelven a sanos (modelo SIS) y la cura llegaba antes.
+UMBRAL_VICTORIA=0.05
 
 ATRIBUTOS_AFECTADOS = ["infectividad", "transmision_aire",                  "transmision_agua","transmision_vector", "transmision_contacto","resistencia_ambiental", "letalidad"]
 
@@ -167,10 +170,12 @@ def iniciar_partida(partida_id, agente, ciudad_inicial):
             ciudad["sanos"]=(ciudad["poblacion"]-INFECTADOS_INICIALES_PACIENTE_CERO)
             ciudad["infectados"]=INFECTADOS_INICIALES_PACIENTE_CERO
             ciudad["muertos"]=0
+            ciudad["aniquilada"]=False
         else:
             ciudad["sanos"]=ciudad["poblacion"]
             ciudad["infectados"]=0 
             ciudad["muertos"]=0
+            ciudad["aniquilada"]=False
 
         ciudades[ciudad["nombre"]] = ciudad
 
@@ -280,7 +285,12 @@ def contagio_interno(ciudad,agente,atributos):
     canales = aire*urbano+contacto*urbano+agua*(1-agua_potable)+vector*resultado_factor_vector
     beta= (infectividad*canales*resultado_factor_clima)
 
-    #los nuevos contagios por dia de gente los modelamos con la formula del modelo SIR 
+    #ciudad sin vivos (todos murieron): no hay a quién contagiar, y así no se divide por 0
+    if ciudad["sanos"]+ciudad["infectados"]==0:
+        return 0
+
+    #los nuevos contagios por dia de gente los modelamos con la formula del modelo SIS:
+    #no hay inmunidad, los recuperados vuelven a ser sanos (ver muertes_y_recuperados)
     nuevos_contagios = beta* ((ciudad["sanos"]*ciudad["infectados"])/(ciudad["sanos"]+ciudad["infectados"]))
 
     nuevos_contagios= redondear_aleatorio(nuevos_contagios)
@@ -358,8 +368,10 @@ def avanzar_dia():
         ciudad["muertos"]+= muertos_hoy
         ciudad["infectados"]+= nuevos-recuperados_hoy-muertos_hoy
 
-        if ciudad["sanos"]==0 and ciudad["nombre"] not in estado["ciudades_aniquiladas"]:
+        #aniquilada: sus sanos quedan en el umbral o menos de su población inicial (misma regla que la victoria)
+        if ciudad["sanos"]<=UMBRAL_VICTORIA*ciudad["poblacion"] and ciudad["nombre"] not in estado["ciudades_aniquiladas"]:
             estado["ciudades_aniquiladas"].add(ciudad["nombre"])
+            ciudad["aniquilada"]=True
             eventos["ciudades_aniquiladas"]+=1
 
             if ciudad["es_capital"]:
@@ -396,7 +408,10 @@ def avanzar_dia():
     #todo lo del país (cura, alerta, noticias…), para el frontend.
     estado["pais"] = salida.model_dump(by_alias=True)
 
-    if sum (ciudad["sanos"] for ciudad in estado["ciudades"].values()) == 0:
+    #la población inicial del país (no la de vivos), para que el umbral no cambie con las muertes
+    poblacion_total= sum(ciudad["poblacion"] for ciudad in estado["ciudades"].values())
+
+    if sum (ciudad["sanos"] for ciudad in estado["ciudades"].values()) <= UMBRAL_VICTORIA*poblacion_total:
         estado["resultado"]="ganada"
 
     if estado["resultado"] is None and salida.cura_pct >= 100:
