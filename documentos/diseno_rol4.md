@@ -245,12 +245,13 @@ sequenceDiagram
         S-->>R: ValueError
         R-->>F: 409
     end
+    S->>C: obtener_mapa() (la ciudad debe existir; si no, 409)
     S->>PG: obtener_o_crear_jugador
     S->>PG: BEGIN; INSERT partidas; INSERT enfermedades; COMMIT
     S->>M: crear_enfermedad(str(partida_id), nombre, agente)
     S->>P: reiniciar_pais()
     S->>C: iniciar_partida(partida_id, agente, ciudad_inicial)
-    Note over S,C: Si alguno falla: partida = 'perdida',<br/>se borra partida:activa y se relanza el error<br/>(AgenteNoCargado → ValueError → 409)
+    Note over S,C: Si alguno falla: se borran la partida, su enfermedad<br/>y el jugador si era nuevo (una transacción),<br/>se borra partida:activa y se relanza el error<br/>(AgenteNoCargado → ValueError → 409)
     S->>RD: SET partida:activa = id
     S->>PG: SELECT partida (JOIN jugadores, enfermedades)
     S-->>R: partida

@@ -52,7 +52,7 @@ class EstadoEnfermedad(BaseModel):
 
 class CompraIn(BaseModel):
     codigo: str
-    dia: int = Field(ge=0)
+    dia: int | None = None  # se ignora: el día lo pone el motor (se deja para no romper el front)
 
 
 class CompraOut(BaseModel):

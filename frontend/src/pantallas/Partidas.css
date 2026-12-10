@@ -2,7 +2,9 @@
  * Mismo estilo "expediente" que Contagio.css y PanelPais.css: papel, tinta y sello.
  * Todo va bajo `.exp-part-*` para no chocar con `.exp-cont-*` ni `.exp-pais-*`. */
 
-.exp-part-capa {
+/* Variables del expediente: para las pantallas y para el botón flotante del juego */
+.exp-part-capa,
+.exp-part-flotante {
   --papel: #efe8d8;
   --papel-claro: #f6f1e5;
   --papel-kraft: #e2d7be;
@@ -16,7 +18,9 @@
   --sombra: 4px 4px 0 rgba(29, 26, 22, 0.28);
   --serif: Georgia, "Times New Roman", Times, serif;
   --mono: "Courier New", Courier, monospace;
+}
 
+.exp-part-capa {
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -352,4 +356,28 @@
 .exp-part-btn--peligro:hover:not(:disabled) {
   background: var(--papel-claro);
   color: var(--error);
+}
+
+/* =========================================================================
+ * NAVEGACIÓN DENTRO DEL JUEGO
+ * ========================================================================= */
+
+/* Botón Pausa / Menú: arriba al centro, entre el resumen y la carpeta de mutaciones */
+.exp-part-flotante {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1500;
+  font-family: var(--mono);
+}
+
+.exp-part-flotante .exp-part-btn {
+  width: auto;
+  padding: 7px 14px;
+}
+
+/* Botón "Menú" de la hoja de fin, al lado de "Ver mapa final" */
+.exp-part-fin-menu {
+  margin-left: 8px;
 }

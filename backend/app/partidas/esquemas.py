@@ -2,15 +2,18 @@
 # FastAPI las usa para validar lo que llega y lo que se responde, y las muestra en /docs.
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
+
+# Texto obligatorio: se le quitan los espacios de los extremos y no puede quedar vacío (si no, 422)
+TextoNoVacio = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 # Lo que recibe POST /partidas
 class PartidaIn(BaseModel):
-    jugador: str
-    nombre_enfermedad: str
+    jugador: TextoNoVacio
+    nombre_enfermedad: TextoNoVacio
     agente: Literal["virus", "bacteria", "hongo", "parasito"]
     ciudad_inicial: str
 

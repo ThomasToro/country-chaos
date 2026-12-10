@@ -32,8 +32,8 @@ def obtener_disponibles(enfermedad_id: str):
 @router.post("/enfermedades/{enfermedad_id}/comprar", response_model=CompraOut)
 def comprar(enfermedad_id: str, compra: CompraIn):
     try:
-        return servicio.comprar(enfermedad_id, compra.codigo, compra.dia)
-    except servicio.EnfermedadNoEncontrada as e:
+        return servicio.comprar(enfermedad_id, compra.codigo)
+    except (servicio.EnfermedadNoEncontrada, servicio.MutacionNoEncontrada) as e:
         raise HTTPException(status_code=404, detail=str(e))
     except servicio.CompraInvalida as e:
         raise HTTPException(status_code=409, detail=str(e))

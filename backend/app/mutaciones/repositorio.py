@@ -225,9 +225,10 @@ def crear_enfermedad(enfermedad_id, nombre, agente):
     _correr(
         """
         MATCH (t:TipoAgente {nombre: $agente})
-        MERGE (e:Enfermedad {id: $enfermedad_id})
-          ON CREATE SET e.nombre = $nombre, e.puntos = 0, e.puntos_por_muertes = 0
-        MERGE (e)-[:ES_DE_TIPO]->(t)
+        OPTIONAL MATCH (vieja:Enfermedad {id: $enfermedad_id})
+        DETACH DELETE vieja
+        WITH t
+        CREATE (e:Enfermedad {id: $enfermedad_id, nombre: $nombre, puntos: 0, puntos_por_muertes: 0})-[:ES_DE_TIPO]->(t)
         """,
         enfermedad_id=enfermedad_id, nombre=nombre, agente=agente,
     )

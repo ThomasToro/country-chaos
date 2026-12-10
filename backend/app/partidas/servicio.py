@@ -26,6 +26,13 @@ def crear_partida(datos: PartidaIn):
     if en_curso is not None:
         raise ValueError(f"Ya hay una partida en curso (id {en_curso['id']}, {en_curso['estado']})")
 
+    # La ciudad se valida antes de insertar, con el mapa del módulo de contagio
+    ciudades = {c.nombre for c in contagio_servicio.obtener_mapa().ciudades}
+    if not ciudades:
+        raise ValueError("No hay ciudades en Neo4j: corre python -m scripts.cargar_mapa")
+    if datos.ciudad_inicial not in ciudades:
+        raise ValueError(f"La ciudad {datos.ciudad_inicial} no está en la lista de ciudades")
+
     jugador_id = repositorio.obtener_o_crear_jugador(datos.jugador)
     partida_id = repositorio.crear_partida_y_enfermedad(
         jugador_id, datos.ciudad_inicial, datos.nombre_enfermedad, datos.agente
@@ -33,14 +40,14 @@ def crear_partida(datos: PartidaIn):
 
     # Crear la enfermedad en Neo4j (id = str(partida_id)), reiniciar el país (rutas abiertas, cura en 0)
     # y arrancar el motor en memoria.
-    # Si alguno falla, la partida ya existe en PostgreSQL como 'activa' y bloquearía las nuevas
-    # (solo se permite una en curso). Por eso se marca 'perdida', se borra partida:activa y se relanza el error.
+    # Si alguno falla (por ejemplo, el árbol de mutaciones no está cargado), se borra lo insertado
+    # en PostgreSQL, incluido el jugador si era nuevo, para no dejar una partida a medias; luego se relanza.
     try:
         mutaciones_servicio.crear_enfermedad(str(partida_id), datos.nombre_enfermedad, datos.agente)
         pais_servicio.reiniciar_pais()
         contagio_servicio.iniciar_partida(partida_id, datos.agente, datos.ciudad_inicial)
     except Exception as e:
-        repositorio.cambiar_estado(partida_id, "perdida")
+        repositorio.borrar_partida_fallida(partida_id, jugador_id)
         repositorio.borrar_partida_activa()
         # AgenteNoCargado es RuntimeError (árbol de mutaciones sin cargar): no es un fallo del servidor,
         # sino una condición previa que falta. Se convierte en ValueError para que el router responda 409
@@ -159,4 +166,8 @@ def guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, c
 def al_arrancar_servidor():
     marcadas = repositorio.marcar_en_curso_como_perdidas()
     repositorio.borrar_partida_activa()
+    if marcadas is None:
+        # El servidor arranca igual; crear partidas fallará hasta que existan las tablas
+        print("[partidas] AVISO: faltan las tablas de PostgreSQL. Corre python -m scripts.crear_tablas desde backend/")
+        return
     print(f"[partidas] {marcadas} partida(s) sin terminar marcadas como 'perdida' al arrancar")
