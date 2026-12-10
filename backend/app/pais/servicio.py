@@ -73,6 +73,94 @@ TITULO_MEDIDA: dict[str, str] = {
     "entrega_toldillos_y_antiparasitarios": "Entrega masiva de toldillos y antiparasitarios",
 }
 
+NOTICIAS_DETECCION: dict[str, tuple[str, ...]] = {
+    "virus": (
+        "El INS confirma un virus respiratorio desconocido en {ciudad}; hospitales activan aislamiento.",
+        "Laboratorios en {ciudad} identifican un nuevo agente viral de rápida propagación.",
+    ),
+    "bacteria": (
+        "Alerta sanitaria en {ciudad}: el INS aísla una cepa bacteriana inusual en pacientes clínicos.",
+        "Clínicas de {ciudad} reportan un brote bacteriano agresivo; inicia vigilancia epidemiológica.",
+    ),
+    "hongo": (
+        "Hallazgo inusual en {ciudad}: médicos detectan infección fúngica invasiva de origen desconocido.",
+        "El INS confirma brote por hongo patógeno en {ciudad} y activa protocolo de vigilancia.",
+    ),
+    "parasito": (
+        "Centros de salud en {ciudad} confirman brote parasitario atípico; se activa alerta regional.",
+        "El INS identifica un parásito desconocido circulando en {ciudad} y decreta fase de vigilancia.",
+    ),
+}
+
+NOTICIAS_MEDIDA: dict[str, tuple[str, ...]] = {
+    "campana_tapabocas_y_aislamiento": (
+        "Tapabocas obligatorio en transporte público y aislamiento preventivo en {objetivo}.",
+        "Autoridades sanitarias ordenan uso estricto de mascarilla y distanciamiento en {objetivo}.",
+    ),
+    "cierre_espacios_cerrados_y_vacunacion_emergencia": (
+        "Arranca plan nacional de vacunación de emergencia y cierre de espacios cerrados en todo el país.",
+        "El Ministerio de Salud despliega jornadas masivas de vacunación y restringe aforos a nivel nacional.",
+    ),
+    "cloracion_y_potabilizacion_agua": (
+        "Acueductos y Defensa Civil despliegan plantas de cloración y agua potable en {objetivo}.",
+        "Operativo urgente de desinfección de agua y control sanitario en {objetivo}.",
+    ),
+    "distribucion_antibioticos_masiva": (
+        "El Ministerio de Salud distribuye antibióticos masivos en hospitales y centros de atención del país.",
+        "Red hospitalaria recibe dotación de emergencia de antibióticos ante la expansión bacteriana.",
+    ),
+    "desinfeccion_antifungica_y_deshumidificacion": (
+        "Brigadas sanitarias ejecutan desinfección antifúngica y deshumidificación en {objetivo}.",
+        "Activan protocolos de limpieza de superficies y control de humedad en {objetivo}.",
+    ),
+    "cuarentena_estricta_zonas_humedas": (
+        "Decretan cuarentena estricta y contención de esporas en zonas cálidas de {objetivo}.",
+        "Confinamiento focalizado en {objetivo} para frenar la dispersión del hongo en zonas húmedas.",
+    ),
+    "fumigacion_aerea_y_control_vectores": (
+        "Inician jornadas de fumigación aérea y eliminación de criaderos de mosquitos en {objetivo}.",
+        "Brigadas de salud pública fumigan barrios y humedales de {objetivo} para cortar el vector.",
+    ),
+    "entrega_toldillos_y_antiparasitarios": (
+        "Reparten toldillos medicados y tratamientos antiparasitarios gratuitos en {objetivo}.",
+        "El INS activa distribución masiva de antiparasitarios y protección nocturna en {objetivo}.",
+    ),
+}
+
+
+def _noticia_cierre_ruta(origen: str, destino: str, tipo: str, estado: str) -> str:
+    if tipo == "vuelo":
+        if estado == "casi_cerrada":
+            return random.choice((
+                f"Aerocivil suspende vuelos comerciales de {origen} a {destino}; solo opera flujo humanitario (10%).",
+                f"Cierre casi total en la terminal aérea de {origen} rumbo a {destino} (10% del flujo).",
+            ))
+        return random.choice((
+            f"Aerocivil recorta al 40% las frecuencias aéreas salientes desde {origen} hacia {destino}.",
+            f"Restricción aérea en {origen}: vuelos hacia {destino} operan al 40% de capacidad.",
+        ))
+    if tipo == "carretera":
+        if estado == "casi_cerrada":
+            return random.choice((
+                f"Bloqueo sanitario en el corredor vial {origen}–{destino}; solo pasa carga esencial (10%).",
+                f"Fuerza Pública restringe al mínimo (10%) la salida terrestre de {origen} hacia {destino}.",
+            ))
+        return random.choice((
+            f"INVÍAS y Policía de Carreteras instalan retenes en la vía {origen}–{destino} (flujo al 40%).",
+            f"Control vial estricto saliendo de {origen} rumbo a {destino}: tránsito reducido al 40%.",
+        ))
+    if estado == "casi_cerrada":
+        return f"Cuarentena portuaria en {origen}: la Dimar limita al 10% la ruta fluvial/marítima hacia {destino}."
+    return f"La Dimar restringe al 40% el zarpe de embarcaciones desde {origen} hacia {destino}."
+
+
+def _noticia_reapertura_ruta(origen: str, destino: str, tipo: str, nuevo_estado: str) -> str:
+    if tipo == "vuelo":
+        return f"Aerocivil flexibiliza la ruta aérea {origen}–{destino} a '{nuevo_estado}' tras mejora en {origen}."
+    if tipo == "carretera":
+        return f"Se levantan parcialmente retenes en la vía {origen}–{destino} ('{nuevo_estado}') por alivio en {origen}."
+    return f"La Dimar relaja restricciones portuarias de {origen} hacia {destino} ('{nuevo_estado}')."
+
 CLAVES_MULTIPLICADORES = (
     "infectividad_mult",
     "transmision_aire_mult",
@@ -256,17 +344,17 @@ def _evaluar_deteccion(
             default=None,
         )
         objetivo = ciudad_principal.nombre if ciudad_principal else "Colombia"
+        plantillas_det = NOTICIAS_DETECCION.get(
+            entrada.tipo_agente,
+            ("El INS confirma un brote activo en {ciudad}; el país pasa a alerta de bajo riesgo.",),
+        )
         decisiones.append(
             DecisionPais(
                 tipo_medida="deteccion_brote",
                 objetivo=objetivo,
                 dia=entrada.dia,
                 motivo=motivo,
-                noticia=(
-                    f"El Instituto Nacional de Salud confirma un brote activo de "
-                    f"{entrada.tipo_agente} con foco inicial en {objetivo}. "
-                    f"El país pasa a alerta de bajo riesgo."
-                ),
+                noticia=random.choice(plantillas_det).format(ciudad=objetivo),
             )
         )
 
@@ -340,10 +428,11 @@ def _evaluar_nivel_alerta(
                 objetivo="Colombia",
                 dia=entrada.dia,
                 motivo=f"Escalamiento {anterior} -> crisis_total: {motivo_crisis}",
-                noticia=(
-                    "El Gobierno declara estado de CRISIS TOTAL en todo el país "
-                    "ante la expansión crítica del brote."
-                ),
+                noticia=random.choice((
+                    "El Gobierno decreta CRISIS TOTAL sanitaria en todo el territorio colombiano.",
+                    "Emergencia máxima: red hospitalaria saturada obliga a declarar estado de CRISIS TOTAL.",
+                    "Protocolo extremo activado: Colombia entra en CRISIS TOTAL con control nacional de rutas.",
+                )),
             )
         )
         return
@@ -359,10 +448,10 @@ def _evaluar_nivel_alerta(
                 objetivo="Colombia",
                 dia=entrada.dia,
                 motivo=f"Escalamiento bajo_riesgo -> potencialmente_peligroso: {motivo_peligroso}",
-                noticia=(
-                    "El Ministerio de Salud eleva la alerta nacional a "
-                    "POTENCIALMENTE PELIGROSO y activa restricciones ampliadas."
-                ),
+                noticia=random.choice((
+                    "El Ministerio de Salud eleva la alerta nacional a ALERTA ALTA y endurece controles.",
+                    "Colombia entra en fase potencialmente peligrosa; se amplían restricciones en focos activos.",
+                )),
             )
         )
         return
@@ -549,10 +638,10 @@ def _evaluar_rutas(
                         f"Incumplimiento local en {nombre_ciudad} "
                         f"(presión social {_estado.presion_social:.1f})"
                     ),
-                    noticia=(
-                        f"Autoridades y transportadores en {nombre_ciudad} desobedecen "
-                        f"las nuevas restricciones de movilidad; los cierres se retrasan 1 día."
-                    ),
+                    noticia=random.choice((
+                        f"Transportadores y comercios en {nombre_ciudad} desafían el cierre sanitario; se retrasa 1 día.",
+                        f"Inconformidad ciudadana en {nombre_ciudad} bloquea los retenes previstos para hoy.",
+                    )),
                 )
             )
             continue
@@ -571,16 +660,14 @@ def _evaluar_rutas(
                 "estado": nuevo_estado,
                 "flujo_actual": nuevo_flujo,
             }
-            pct_flujo = int(PORCENTAJE_FLUJO[nuevo_estado] * 100)
             decisiones.append(
                 DecisionPais(
                     tipo_medida="cierre_ruta",
                     objetivo=f"{ruta['origen']} -> {ruta['destino']} ({ruta['tipo']})",
                     dia=entrada.dia,
                     motivo=accion["motivo"],
-                    noticia=(
-                        f"Se pasa a '{nuevo_estado}' ({pct_flujo}% del flujo) la ruta "
-                        f"{ruta['tipo']} desde {ruta['origen']} hacia {ruta['destino']}."
+                    noticia=_noticia_cierre_ruta(
+                        ruta["origen"], ruta["destino"], ruta["tipo"], nuevo_estado
                     ),
                 )
             )
@@ -616,9 +703,8 @@ def _evaluar_rutas(
                         objetivo=f"{r['origen']} -> {r['destino']} ({r['tipo']})",
                         dia=entrada.dia,
                         motivo=f"Alivio epidemiológico en {ciudad.nombre} (< 0.3% infectados por 4 días)",
-                        noticia=(
-                            f"Tras la mejora epidemiológica en {ciudad.nombre}, la ruta "
-                            f"{r['tipo']} hacia {r['destino']} se relaja a '{nuevo_estado}'."
+                        noticia=_noticia_reapertura_ruta(
+                            r["origen"], r["destino"], r["tipo"], nuevo_estado
                         ),
                     )
                 )
@@ -691,16 +777,17 @@ def _evaluar_medidas_y_modificadores(
             objetivo_txt = "Nacional" if es_global else ", ".join(alcance[:3]) + (
                 f" (+{len(alcance) - 3})" if len(alcance) > 3 else ""
             )
+            plantillas_med = NOTICIAS_MEDIDA.get(
+                codigo,
+                (f"Se activa '{TITULO_MEDIDA[codigo]}' en {{objetivo}}.",),
+            )
             decisiones.append(
                 DecisionPais(
                     tipo_medida="medida_sanitaria",
                     objetivo=objetivo_txt,
                     dia=entrada.dia,
                     motivo=motivo,
-                    noticia=(
-                        f"Se activa '{TITULO_MEDIDA[codigo]}' en {objetivo_txt} "
-                        f"contra el brote de {entrada.tipo_agente}."
-                    ),
+                    noticia=random.choice(plantillas_med).format(objetivo=objetivo_txt),
                 )
             )
         nuevas_activas.append(medida)
@@ -930,7 +1017,10 @@ def _evaluar_presion_social(
             objetivo="Colombia",
             dia=entrada.dia,
             motivo="Presión social alcanzó el umbral crítico (>= 85.0)",
-            noticia=f"Estallan protestas por desabastecimiento y fatiga social. {detalle_rutas}.",
+            noticia=random.choice((
+                f"Cacerolazos y marchas por desabastecimiento sacuden al país. {detalle_rutas}.",
+                f"Estallan protestas masivas por fatiga social; el Gobierno cede en movilidad. {detalle_rutas}.",
+            )),
         )
     )
     return actualizadas
@@ -964,10 +1054,10 @@ def _evaluar_cura(
                     f"Aumento de resistencia_cura "
                     f"({_estado.resistencia_cura_previa:.0f} -> {res_cura:.0f})"
                 ),
-                noticia=(
-                    "La enfermedad desarrolló mayor resistencia terapéutica: los ensayos "
-                    "clínicos retroceden un 3.0%."
-                ),
+                noticia=random.choice((
+                    "Nueva resistencia del patógeno obliga a rehacer pruebas clínicas: la cura retrocede 3.0%.",
+                    "Revés en los laboratorios del país: mutación resistente hace perder 3.0% del avance de la cura.",
+                )),
             )
         )
 
