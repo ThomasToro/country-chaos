@@ -23,7 +23,7 @@ flowchart TD
     NUEVA -->|Empezar: POST /partidas| JUEGO
     NUEVA -->|Volver| MENU
     JUEGO -->|Pausa: botón fijo arriba al centro| PAUSA
-    JUEGO -->|Sanos = 0 o cura = 100%| FIN
+    JUEGO -->|Sanos ≤ 5 % o cura = 100%| FIN
     PAUSA -->|Reanudar| JUEGO
     PAUSA -->|Abandonar: terminar 'perdida'| FIN
     PAUSA -->|Volver al menú| MENU

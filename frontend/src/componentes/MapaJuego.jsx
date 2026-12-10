@@ -25,8 +25,9 @@ function estilo_ruta(estadoRuta){
 }
 
 
-function porcentaje_a_color(pct, sanos){
-    if (sanos===0){
+function porcentaje_a_color(pct, aniquilada){
+    // aniquilada la decide el motor (sanos bajo el umbral de su población)
+    if (aniquilada){
         return "black"
     }
     else if (pct===0){
@@ -100,13 +101,11 @@ function MapaJuego({ciudades,rutas,estado}){
         
             const infectados= datos?.infectados ?? 0  
 
-            const sanos= datos?.sanos ?? ciudad.poblacion
-
             const muertos = datos?.muertos ?? 0
 
             const pct= (infectados/ciudad.poblacion * 100)
             
-            const color= porcentaje_a_color(pct, sanos)
+            const color= porcentaje_a_color(pct, datos?.aniquilada ?? false)
         
         return(<CircleMarker key={ciudad.nombre} center={[ciudad.latitud, ciudad.longitud]} radius={6}  pathOptions={{ color: color, fillColor: color, fillOpacity: 0.8 }}>
 

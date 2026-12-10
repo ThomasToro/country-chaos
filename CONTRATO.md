@@ -147,8 +147,8 @@ Relaciones:
   - +2 por la primera muerte de la partida.
   - +1 por cada ciudad infectada por primera vez (la ciudad del paciente cero no cuenta). Bogotá también da +1 aquí.
   - +2 por cada tipo de ruta usado por primera vez.
-  - +2 cuando una ciudad queda **sin ningún sano** (aniquilada). Si es la capital (Bogotá), +4 (2 por la ciudad + 2 por ser capital).
-- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó sin sanos", "primera muerte"); el módulo de puntos hace la cuenta.
+  - +2 cuando una ciudad queda **aniquilada**: sus sanos bajan al 5 % o menos de su población inicial (`UMBRAL_VICTORIA` del motor, la misma regla que la victoria). Si es la capital (Bogotá), +4 (2 por la ciudad + 2 por ser capital).
+- **Interfaz con el motor (Thomas):** el motor entrega cada día las muertes acumuladas y los eventos ("primera infección en X", "primer uso de una ruta de tipo Y", "X quedó aniquilada", "primera muerte"); el módulo de puntos hace la cuenta.
 
 ---
 
@@ -397,7 +397,7 @@ Todas las tablas se crean con un script SQL plano (`CREATE TABLE IF NOT EXISTS`)
 
 ### Fin de la partida (definido por el enunciado)
 
-- **Victoria (`"ganada"`):** la suma de `sanos` de todas las ciudades llega a `0`.
+- **Victoria (`"ganada"`):** la suma de `sanos` de todas las ciudades queda en el 5 % o menos de la población inicial del país (`UMBRAL_VICTORIA = 0.05` en `contagio/motor.py`; unas 1.135.524 personas con el mapa actual). No se pide `0` porque el modelo es SIS: los recuperados vuelven a ser sanos, y llegar a `0` exigía matar a toda la población (unos 330 días), mucho después de que la cura llega al 100 %.
 - **Derrota (`"perdida"`):** `cura_pct` llega a `100`.
 - **Quién lo detecta:** el motor, al cerrar cada día, y llama a `partidas.servicio.terminar(partida_id, resultado)`.
 - El endpoint `POST /partidas/{id}/terminar` con `{"resultado"}` se usa para pruebas desde `/docs` y para el botón **"abandonar"** del frontend, que siempre manda `"perdida"`.
@@ -529,14 +529,16 @@ Integrado en `main`: `crear_partida` llama a `mutaciones.servicio.crear_enfermed
       "poblacion": 7937898,
       "sanos": 7937839,
       "infectados": 56,
-      "muertos": 3
+      "muertos": 3,
+      "aniquilada": false
     },
     {
       "nombre": "Medellín",
       "poblacion": 2634570,
       "sanos": 2634570,
       "infectados": 0,
-      "muertos": 0
+      "muertos": 0,
+      "aniquilada": false
     }
   ],
   "resultado": null,

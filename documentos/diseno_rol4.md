@@ -212,7 +212,7 @@ Regla del proyecto: un módulo llama al **servicio** de otro, nunca a su reposit
 | Función | Quién la llama | Qué hace |
 |---|---|---|
 | `guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct)` | Motor, al cerrar cada día | Guarda los dos historiales y `dia_actual`. `ciudades` = lista de `{nombre, sanos, infectados, muertos}` |
-| `terminar(partida_id, resultado)` | Motor (sanos = 0 → `ganada`; cura = 100 % → `perdida`) y `POST /partidas/{id}/terminar` | Cambia el estado, guarda `terminada_en` y borra `ranking:top10` y `partida:activa` |
+| `terminar(partida_id, resultado)` | Motor (sanos ≤ 5 % de la población inicial → `ganada`; cura = 100 % → `perdida`) y `POST /partidas/{id}/terminar` | Cambia el estado, guarda `terminada_en` y borra `ranking:top10` y `partida:activa` |
 | `esta_activa(partida_id) -> bool` | Motor, en `/contagio/avanzar-dia` | `True` solo si la partida existe y está `activa` |
 
 ### Lo que llama partidas

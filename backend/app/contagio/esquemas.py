@@ -49,6 +49,7 @@ class EstadoCiudad(BaseModel):
     sanos:int
     infectados:int
     muertos:int
+    aniquilada:bool = False  # sanos <= UMBRAL_VICTORIA * poblacion (lo decide el motor)
 
 class EstadoPartida(BaseModel):
     dia:int 
