@@ -3,6 +3,7 @@ from app.comun import conexiones
 import random
 from app.pais import servicio as pais_servicio
 from app.pais.esquemas import PaisInput
+from app.mutaciones import servicio as mutaciones_servicio
 
 
 CASTIGO_CLIMA= 0.35
@@ -203,10 +204,10 @@ def iniciar_partida(partida_id, agente, ciudad_inicial):
     }
 
     return estado
-#1. por cada ciudad: atributos_efectivos (originales × multiplicadores de hoy)
-#2. contagio y muertes con esos atributos efectivos
-#3. al final del día, el país evalúa la situación y devuelve multiplicadores nuevos
-#4. se guardan para mañana (estado["modificadores"])
+#1 por cada ciudad: atributos_efectivos (originales × multiplicadores de hoy)
+#2 contagio y muertes con esos atributos efectivos
+#3 al final del día, el país evalúa la situación y devuelve multiplicadores nuevos
+#4 se guardan para mañana (estado["modificadores"])
 def atributos_efectivos(ciudad):
     atributos = estado["atributos"].copy()
 
@@ -392,8 +393,24 @@ def avanzar_dia():
 
     from app.partidas import servicio as partidas_servicio
 
-    #puntos en 0 hasta que Diana tenga sumar_puntos_dia
-    partidas_servicio.guardar_dia(estado["partida_id"],estado["dia"], list(estado["ciudades"].values()),puntos_ganados=0,puntos_disponibles=0,cura_pct=salida.cura_pct)
+    # Convierte el dict de eventos del día al objeto EventosDia que pide diana
+    # el ** pasa cada clave del dict como argumento con el mismo nombre
+    eventos_diana = mutaciones_servicio.EventosDia(**eventos)
+
+
+    try:
+        # pasamos el id de la enfermedad. que es el mismo numero de la partida
+        # pasamos los muertos acumulados, que calculé en avanzar dia
+        #paso el obj eventos diana
+
+        #esta funcion devuelve 2 valoes puntos_ganados y puntos_disponibles
+        ganados,disponibles= mutaciones_servicio.sumar_puntos_dia(str(estado["partida_id"]),estado["muertes_totales"],eventos_diana)
+
+    except mutaciones_servicio.EnfermedadNoEncontrada:
+        ganados=0
+        disponibles=0
+
+    partidas_servicio.guardar_dia(estado["partida_id"],estado["dia"], list(estado["ciudades"].values()),puntos_ganados=ganados,puntos_disponibles=disponibles,cura_pct=salida.cura_pct)
 
     if estado["resultado"] is not None:
         partidas_servicio.terminar(estado["partida_id"],estado["resultado"])
