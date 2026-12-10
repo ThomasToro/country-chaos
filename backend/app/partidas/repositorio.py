@@ -3,6 +3,7 @@
 
 import json
 
+import psycopg
 from psycopg.rows import dict_row
 
 from app.comun import conexiones
@@ -86,13 +87,33 @@ def cambiar_estado(partida_id, estado):
 
 
 # Al arrancar el servidor: las partidas sin terminar pasan a 'perdida' (su estado en memoria se perdió).
+# Devuelve None si la tabla partidas todavía no existe (base recién creada, sin scripts.crear_tablas).
 def marcar_en_curso_como_perdidas():
-    with conexiones.conexion_pg.cursor() as cur:
-        cur.execute(
-            "UPDATE partidas SET estado = 'perdida', terminada_en = now() "
-            "WHERE estado IN ('activa', 'pausada')"
-        )
-        return cur.rowcount
+    try:
+        with conexiones.conexion_pg.cursor() as cur:
+            cur.execute(
+                "UPDATE partidas SET estado = 'perdida', terminada_en = now() "
+                "WHERE estado IN ('activa', 'pausada')"
+            )
+            return cur.rowcount
+    except psycopg.errors.UndefinedTable:
+        return None
+
+
+# Deshace una partida que no pudo arrancar: borra sus filas y el jugador si no tiene otras partidas.
+# Todo en una transacción: se borra completo o no se borra nada.
+def borrar_partida_fallida(partida_id, jugador_id):
+    with conexiones.conexion_pg.transaction():
+        with conexiones.conexion_pg.cursor() as cur:
+            for tabla in ("historial_ciudad_dia", "historial_partida_dia", "decisiones_pais",
+                          "historial_pais_dia", "enfermedades"):
+                cur.execute(f"DELETE FROM {tabla} WHERE partida_id = %s", (partida_id,))
+            cur.execute("DELETE FROM partidas WHERE id = %s", (partida_id,))
+            cur.execute(
+                "DELETE FROM jugadores WHERE id = %s "
+                "AND NOT EXISTS (SELECT 1 FROM partidas WHERE jugador_id = %s)",
+                (jugador_id, jugador_id),
+            )
 
 
 # Guarda sanos, infectados y muertos de cada ciudad en un día (si el día ya existe, lo reemplaza).

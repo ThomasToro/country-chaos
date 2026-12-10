@@ -12,7 +12,7 @@ Juego por turnos de propagación de una enfermedad en Colombia. Proyecto grupal.
 
 - Docker y Docker Compose
 - Python 3.12 o superior (en Ubuntu/Debian, también el paquete `python3-venv`)
-- Node.js 20 o superior
+- Node.js 20.19 o superior en la rama 20, o 22.12 o superior (lo pide Vite 8)
 - Git
 
 ---
@@ -73,14 +73,13 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate        # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
 ```
 
 El entorno virtual (`.venv`) hay que activarlo cada vez que abras una terminal nueva para trabajar en el backend.
 
 ### 3.1 Crear las tablas
 
-**Este paso es OBLIGATORIO antes de jugar**: sin las tablas, crear una partida falla. Con los contenedores arriba y el venv activado, desde `backend/`:
+**Antes de levantar el backend.** En la misma terminal, con los contenedores arriba y el venv activado, desde `backend/`:
 
 ```bash
 python -m scripts.crear_tablas
@@ -88,13 +87,21 @@ python -m scripts.crear_tablas
 
 **Crea también las tablas del país (`decisiones_pais` e `historial_pais_dia`)**, porque tienen FK a `partidas` y deben crearse después de ella.
 
-Imprime las 7 tablas de PostgreSQL. Se puede correr varias veces sin borrar ni duplicar nada.
+Imprime las 7 tablas de PostgreSQL. Se puede correr varias veces sin borrar ni duplicar nada. Si te lo saltas, el backend arranca igual pero avisa en la consola que faltan las tablas, y no deja crear partidas.
 
+### 3.2 Levantar el backend
 
+En la misma terminal:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Esta terminal queda ocupada con el servidor. **Los pasos 4 y 4.1 van en otra terminal**: entra a `backend/` y activa el venv (`source .venv/bin/activate`).
 
 ### 4. Cargar el mapa en Neo4j
 
-Con los contenedores arriba y el venv activado, desde `backend/`:
+En la otra terminal, con el venv activado, desde `backend/`:
 
 ```bash
 python -m scripts.cargar_mapa
@@ -120,9 +127,11 @@ En otra terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
+
+`npm ci` instala exactamente las versiones de `package-lock.json` y no lo modifica.
 
 ---
 
