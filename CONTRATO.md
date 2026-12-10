@@ -384,7 +384,7 @@ Valores permitidos de `tipo_medida`: `"deteccion_brote"`, `"cambio_alerta"`, `"c
 
 ---
 
-## 6. Partidas y PostgreSQL — Responsable: rol 4 — PROVISIONAL
+## 6. Partidas y PostgreSQL — Responsable: rol 4 — ACORDADO
 
 Todas las tablas se crean con un script SQL plano (`CREATE TABLE IF NOT EXISTS`), así que se puede correr varias veces. Los nombres de ciudades conservan las tildes exactas de `:Ciudad.nombre` (ver la convención de la sección 5).
 
@@ -502,15 +502,80 @@ Integrado en `main`: `crear_partida` llama a `mutaciones.servicio.crear_enfermed
 
 ---
 
-## 7. Estado de la partida que recibe el frontend — PENDIENTE
+## 7. Estado de la partida que recibe el frontend — ACORDADO
 
-Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el que se usa como mock en el frontend.
+`POST /contagio/avanzar-dia` y `GET /contagio/estado` devuelven `EstadoPartida` (`app/contagio/esquemas.py`). Ejemplo real del día 4 de una partida con virus desde Bogotá; `ciudades` trae las 22 ciudades y aquí se muestran 2:
 
 ```json
 {
-  "PENDIENTE": "armar cuando estén las secciones 1 a 6"
+  "dia": 4,
+  "agente": "virus",
+  "atributos": {
+    "rapidez_sintomas": 80,
+    "transmision_agua": 10,
+    "resistencia_ambiental": 20,
+    "transmision_vector": 20,
+    "velocidad_mutacion": 90,
+    "infectividad": 60,
+    "visibilidad": 40,
+    "transmision_aire": 70,
+    "transmision_contacto": 50,
+    "letalidad": 20,
+    "resistencia_cura": 10
+  },
+  "ciudades": [
+    {
+      "nombre": "Bogotá",
+      "poblacion": 7937898,
+      "sanos": 7937839,
+      "infectados": 56,
+      "muertos": 3
+    },
+    {
+      "nombre": "Medellín",
+      "poblacion": 2634570,
+      "sanos": 2634570,
+      "infectados": 0,
+      "muertos": 0
+    }
+  ],
+  "resultado": null,
+  "eventos_dia": {
+    "primera_muerte": false,
+    "ciudades_infectadas_nuevas": 0,
+    "tipos_ruta_nuevos": 0,
+    "ciudades_aniquiladas": 0,
+    "capital_aniquilada": false
+  },
+  "pais": {
+    "detectada": false,
+    "nivel_alerta": "desapercibido",
+    "cura_pct": 0.0,
+    "tasa_cura_diaria": 0.0,
+    "presion_social": 0.0,
+    "medidas_activas": [],
+    "modificadores_contagio": {
+      "global": {
+        "infectividad_mult": 1.0,
+        "transmision_aire_mult": 1.0,
+        "transmision_agua_mult": 1.0,
+        "transmision_vector_mult": 1.0,
+        "transmision_contacto_mult": 1.0,
+        "resistencia_ambiental_mult": 1.0,
+        "letalidad_mult": 1.0
+      },
+      "por_ciudad": {}
+    },
+    "rutas_actualizadas": 0,
+    "decisiones_dia": []
+  }
 }
 ```
+
+- `resultado`: `null` mientras se juega; `"ganada"` o `"perdida"` cuando el motor detecta el fin (sección 6). Abandonar no lo cambia: el frontend lo sabe por la respuesta de `POST /partidas/{id}/terminar`.
+- `atributos`: los 11 atributos de la sección 2, con las mutaciones compradas ya aplicadas.
+- `eventos_dia`: los eventos del día que dan bonos de puntos (sección 4).
+- `pais`: la salida del país del día (sección 5); `null` en el día 0, antes de que el país evalúe el primer día.
 
 ---
 
@@ -521,24 +586,24 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 | GET | `/health` | Thomas | — | `{"neo4j": "ok", "postgres": "ok", "redis": "ok"}` | ACORDADO |
 | GET | `/contagio/ciudades/total` | Thomas | — | `{"total": int}` | ACORDADO (ejemplo) |
 | GET | `/contagio/mapa` | Thomas | — | `{"ciudades": [...], "rutas": [...]}` (22 ciudades, 138 rutas con `origen` y `destino`) | ACORDADO |
-| GET | `/pais/estado` | Santiago | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | PROVISIONAL |
-| GET | `/pais/decisiones/{partida_id}` | Santiago | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | PROVISIONAL |
-| GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
-| POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
-| POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
-| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `201` con `Partida`: `{"id": 7, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá", "estado": "activa", "dia_actual": 0, "creado_en": "2026-12-08T15:00:00", "terminada_en": null}`. El id de la enfermedad en Neo4j es `str(id)`. Error `409` si ya hay una partida activa o pausada, o si el árbol de mutaciones no está cargado en Neo4j (correr antes `POST /mutaciones/arbol/cargar`); `422` si `agente` no es válido | PROVISIONAL |
-| POST | `/partidas/{id}/pausar` | rol 4 | `id` | `Partida` (igual que arriba) con `"estado": "pausada"` — error `409` si no está `activa`; `404` si no existe | PROVISIONAL |
-| POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `Partida` con `"estado": "activa"` — error `409` si no está `pausada`; `404` si no existe | PROVISIONAL |
-| POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `Partida` con `"estado": "ganada"` y `"terminada_en": "2026-12-08T15:30:00"` — error `409` si ya terminó; `404` si no existe; `422` si `resultado` no es válido. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
-| GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "fecha": "2026-12-08T15:30:00"}]` (máximo 10; `fecha` = `terminada_en` en ISO) | PROVISIONAL |
-| GET | `/partidas/en-curso` | rol 4 | — | `Partida` en estado `activa` o `pausada` — error `404` si no hay ninguna. Busca el id en Redis (`partida:activa`) y, si no está, en PostgreSQL | PROVISIONAL |
-| GET | `/partidas/{id}` | rol 4 | `id` | `Partida` — error `404` si no existe. Se usa en la pantalla de Fin de partida | PROVISIONAL |
+| GET | `/pais/estado` | Santiago | — | `detectada`, `nivel_alerta`, `cura_pct`, `tasa_cura_diaria`, `presion_social`, `medidas_activas` | ACORDADO |
+| GET | `/pais/decisiones/{partida_id}` | Santiago | `partida_id`, `limit` (opt, default `50`) | `list[DecisionPais]` (ordenadas por `dia DESC, id DESC`) | ACORDADO |
+| GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | ACORDADO |
+| POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | ACORDADO |
+| POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | ACORDADO |
+| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `201` con `Partida`: `{"id": 7, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá", "estado": "activa", "dia_actual": 0, "creado_en": "2026-12-08T15:00:00", "terminada_en": null}`. El id de la enfermedad en Neo4j es `str(id)`. Error `409` si ya hay una partida activa o pausada, o si el árbol de mutaciones no está cargado en Neo4j (correr antes `POST /mutaciones/arbol/cargar`); `422` si `agente` no es válido | ACORDADO |
+| POST | `/partidas/{id}/pausar` | rol 4 | `id` | `Partida` (igual que arriba) con `"estado": "pausada"` — error `409` si no está `activa`; `404` si no existe | ACORDADO |
+| POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `Partida` con `"estado": "activa"` — error `409` si no está `pausada`; `404` si no existe | ACORDADO |
+| POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `Partida` con `"estado": "ganada"` y `"terminada_en": "2026-12-08T15:30:00"` — error `409` si ya terminó; `404` si no existe; `422` si `resultado` no es válido. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | ACORDADO |
+| GET | `/partidas/ranking` | rol 4 | — | `[{"posicion": 1, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "dias": 42, "fecha": "2026-12-08T15:30:00"}]` (máximo 10; `fecha` = `terminada_en` en ISO) | ACORDADO |
+| GET | `/partidas/en-curso` | rol 4 | — | `Partida` en estado `activa` o `pausada` — error `404` si no hay ninguna. Busca el id en Redis (`partida:activa`) y, si no está, en PostgreSQL | ACORDADO |
+| GET | `/partidas/{id}` | rol 4 | `id` | `Partida` — error `404` si no existe. Se usa en la pantalla de Fin de partida | ACORDADO |
 
 Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`, `/mutaciones`, `/pais`, `/partidas`.
 
 ---
 
-## 9. Claves de Redis — PROVISIONAL
+## 9. Claves de Redis — ACORDADO
 
 | Clave | Qué guarda | Expira | Se invalida cuando | Responsable |
 |---|---|---|---|---|

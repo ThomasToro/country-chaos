@@ -104,6 +104,16 @@ Debe imprimir `22` (ciudades) y `138` (rutas). Se puede correr varias veces sin 
 
 > **Ojo:** reinicia `flujo_actual` y `estado` de todas las rutas. No lo corras en medio de una partida.
 
+### 4.1 Cargar el árbol de mutaciones
+
+**Obligatorio antes de crear partidas**: sin el árbol, `POST /partidas` responde `409`. Con el backend corriendo:
+
+```bash
+curl -X POST http://localhost:8000/mutaciones/arbol/cargar
+```
+
+También se puede desde http://localhost:8000/docs. Debe responder `"cumple_criterios": true`. Se puede correr varias veces.
+
 ### 5. Frontend
 
 En otra terminal:
@@ -139,6 +149,17 @@ Para probar Redis desde la consola:
 ```bash
 docker compose exec redis redis-cli ping    # responde PONG
 ```
+
+### Demo de la caché del ranking
+
+Desde `backend/`, con el venv activado y sin ninguna partida en curso:
+
+```bash
+python -m scripts.demo_cache          # 30 partidas de prueba
+python -m scripts.demo_cache 20000    # 20.000 partidas
+```
+
+Compara el ranking leído desde PostgreSQL y desde Redis, muestra el TTL y la invalidación, y al final borra los datos que creó.
 
 ---
 

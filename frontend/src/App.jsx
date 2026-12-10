@@ -30,6 +30,10 @@ function App(){
     const [partidaId, setPartidaId]= useState(null)
     //true mientras se muestra la pausa encima del juego
     const [enPausa, setEnPausa]= useState(false)
+    //true si se abandono desde la pausa (el motor no pone resultado en ese caso)
+    const [abandonada, setAbandonada]= useState(false)
+    //mutaciones adquiridas, para la hoja de fin
+    const [adquiridas, setAdquiridas]= useState([])
 
     //al crear o continuar una partida: guarda el id, trae el estado y el mapa y pasa al juego
     function entrarAlJuego(partida){
@@ -37,6 +41,8 @@ function App(){
       setFinCerrado(false)
       setEnPausa(false)
       setMensaje(null)
+      setAbandonada(false)
+      setAdquiridas([])
 
       fetch("http://localhost:8000/contagio/estado")
         .then((respuesta)=>{
@@ -51,6 +57,11 @@ function App(){
     function irAlMenu(){
       setEnPausa(false)
       setPantalla("menu")
+    }
+
+    function abandonar(){
+      setEnPausa(false)
+      setAbandonada(true)
     }
 
     function avanzar_dia(){
@@ -95,6 +106,25 @@ function App(){
     //Es verdadera solo si hay estado y tiene resultado
     const terminada = estado?.resultado != null; 
 
+    //fin por resultado del motor o por abandono desde la pausa
+    const finDePartida = terminada || abandonada
+    const muertesTotales = estado ? estado.ciudades.reduce((s, c) => s + c.muertos, 0) : 0
+
+    //al terminar, trae las mutaciones adquiridas de la enfermedad (id = id de la partida)
+    useEffect(() => {
+      if (!finDePartida || partidaId == null) return
+      fetch(`http://localhost:8000/mutaciones/enfermedades/${partidaId}`)
+        .then((r) => r.ok ? r.json() : null)
+        .then((json) => { if (json) setAdquiridas(json.mutaciones_adquiridas ?? []) })
+        .catch(() => setAdquiridas([]))
+    }, [finDePartida, partidaId])
+
+    //detalle que comparten las hojas de fin
+    const detalleFin = <>
+      <p className="exp-cont-doc-org">Muertes totales: {muertesTotales.toLocaleString("es-CO")}</p>
+      <p className="exp-cont-doc-org">Mutaciones: {adquiridas.length ? adquiridas.map((m) => m.nombre ?? m.codigo ?? m).join(", ") : "ninguna"}</p>
+    </>
+
 
 
     //pantallas fuera del juego; 'juego' sigue abajo con lo de siempre
@@ -114,18 +144,18 @@ function App(){
     return <div>
 
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
-      <PanelResumen estado={estado} onAvanzar={avanzar_dia} deshabilitado={estado==null || terminada} mensaje={mensaje}></PanelResumen>
+      <PanelResumen estado={estado} onAvanzar={avanzar_dia} deshabilitado={estado==null || finDePartida} mensaje={mensaje}></PanelResumen>
       <PanelPais estado={estado} />
       <PanelMutaciones estado={estado} />
 
       {/* boton fijo arriba al centro: Pausa mientras se juega; Menú si la partida ya termino */}
       <div className="exp-part-flotante">
-        {terminada
+        {finDePartida
           ? <button type="button" className="exp-part-btn" onClick={irAlMenu}>Menú</button>
           : <button type="button" className="exp-part-btn" onClick={() => setEnPausa(true)} disabled={partidaId == null}>Pausa</button>}
       </div>
 
-      {enPausa && <Pausa partidaId={partidaId} onReanudar={() => setEnPausa(false)} onAbandonar={irAlMenu} onMenu={irAlMenu} />}
+      {enPausa && <Pausa partidaId={partidaId} onReanudar={() => setEnPausa(false)} onAbandonar={abandonar} onMenu={irAlMenu} />}
 
       {terminada && !finCerrado && <div className="exp-cont-capa">
         <div className={`exp-cont-fin exp-cont-fin--${estado.resultado}`}>
@@ -133,7 +163,24 @@ function App(){
             <span className="exp-cont-fin-sello">{estado.resultado==="ganada" ? "Caso cerrado" : "Cura hallada"}</span>
             <p className="exp-cont-fin-texto">{estado.resultado==="ganada"?"¡Has ganado, acabaste con Colombia!" : "Perdiste, el país desarrolló la cura"}</p>
             <p className="exp-cont-doc-org">Día {estado.dia}</p>
+            {detalleFin}
             <button type="button" className="exp-cont-btn" onClick={() => setFinCerrado(true)}>Ver mapa final</button>
+            <button type="button" className="exp-cont-btn exp-part-fin-menu" onClick={() => setPantalla("ranking")}>Ver ranking</button>
+            <button type="button" className="exp-cont-btn exp-part-fin-menu" onClick={irAlMenu}>Menú</button>
+          </div>
+        </div>
+      </div>}
+
+      {/* hoja de fin cuando se abandona desde la pausa */}
+      {abandonada && !finCerrado && <div className="exp-cont-capa">
+        <div className="exp-cont-fin exp-cont-fin--perdida">
+          <div className="exp-cont-fin-hoja">
+            <span className="exp-cont-fin-sello">Abandonada</span>
+            <p className="exp-cont-fin-texto">Abandonaste la partida; cuenta como perdida</p>
+            <p className="exp-cont-doc-org">Día {estado?.dia ?? 0}</p>
+            {detalleFin}
+            <button type="button" className="exp-cont-btn" onClick={() => setFinCerrado(true)}>Ver mapa final</button>
+            <button type="button" className="exp-cont-btn exp-part-fin-menu" onClick={() => setPantalla("ranking")}>Ver ranking</button>
             <button type="button" className="exp-cont-btn exp-part-fin-menu" onClick={irAlMenu}>Menú</button>
           </div>
         </div>
