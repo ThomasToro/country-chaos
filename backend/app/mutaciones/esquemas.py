@@ -83,3 +83,25 @@ class PuntosDiaIn(BaseModel):
 class PuntosDiaOut(BaseModel):
     puntos_ganados: int
     puntos_disponibles: int
+
+
+class PasoEvolucion(BaseModel):
+    codigo: str
+    nombre: str
+    tipo: str
+    dia: int
+    costo_pagado: int
+    requiere: list[str]
+
+
+class Evolucion(BaseModel):
+    enfermedad_id: str
+    agente: str
+    pasos: list[PasoEvolucion]
+
+
+class PuntosDia(BaseModel):
+    dia: int
+    puntos_ganados: int
+    puntos_gastados: int
+    puntos_disponibles: int

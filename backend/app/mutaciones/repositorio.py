@@ -270,3 +270,32 @@ def invalidar_todos_los_disponibles():
             conexiones.cliente_redis.delete(clave)
     except redis.RedisError:
         pass
+
+
+def obtener_evolucion(enfermedad_id):
+    # Mutaciones adquiridas con su día y sus requisitos: el camino evolutivo de la enfermedad
+    records = _correr(
+        """
+        MATCH (:Enfermedad {id: $enfermedad_id})-[q:ADQUIRIO]->(m:Mutacion)
+        RETURN m.codigo AS codigo, m.nombre AS nombre, m.tipo AS tipo, q.dia AS dia, q.costo_pagado AS costo_pagado,
+               [(m)-[:REQUIERE]->(r:Mutacion) | r.codigo] AS requiere
+        ORDER BY q.dia, m.codigo
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return [r.data() for r in records]
+
+
+def obtener_historial_puntos(enfermedad_id):
+    if not enfermedad_id.isdigit():
+        return []
+    filas = conexiones.conexion_pg.execute(
+        """
+        SELECT dia, puntos_ganados, puntos_disponibles
+        FROM historial_partida_dia
+        WHERE partida_id = %s
+        ORDER BY dia
+        """,
+        (int(enfermedad_id),),
+    ).fetchall()
+    return [{"dia": d, "puntos_ganados": g, "puntos_disponibles": s} for d, g, s in filas]
