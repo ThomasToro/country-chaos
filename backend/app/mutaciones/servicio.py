@@ -178,6 +178,10 @@ class EnfermedadNoEncontrada(LookupError):
     pass
 
 
+class MutacionNoEncontrada(LookupError):
+    pass
+
+
 def _leer_enfermedad(enfermedad_id: str):
     enf = repositorio.obtener_enfermedad(enfermedad_id)
     if enf is None:
@@ -213,8 +217,20 @@ def obtener_disponibles(enfermedad_id: str) -> list[MutacionDisponible]:
     ]
 
 
-def comprar(enfermedad_id: str, codigo: str, dia: int) -> CompraOut:
+def comprar(enfermedad_id: str, codigo: str, dia: int | None = None) -> CompraOut:
+    """El dia que manda el cliente se ignora: la compra queda con el día actual del motor"""
+    # Import dentro de la función: partidas y contagio ya importan este módulo (evita un ciclo)
+    from app.partidas import servicio as partidas_servicio
+    from app.contagio import servicio as contagio_servicio
+
     enf, _, atributos = _leer_enfermedad(enfermedad_id)
+    # el id de la enfermedad es str(partida_id); uno no numérico no es de ninguna partida
+    if not (enfermedad_id.isdigit() and partidas_servicio.esta_activa(int(enfermedad_id))):
+        raise CompraInvalida("La partida no está activa: solo se puede comprar mientras se juega")
+    if codigo not in {m.codigo for m in obtener_arbol().mutaciones}:
+        raise MutacionNoEncontrada(f"No existe la mutación {codigo}")
+    dia = contagio_servicio.obtener_estado().dia
+
     disponibles = {m["codigo"]: m for m in repositorio.obtener_disponibles(enfermedad_id)}
 
     m = disponibles.get(codigo)
