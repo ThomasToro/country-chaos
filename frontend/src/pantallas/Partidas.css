@@ -90,6 +90,11 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   transform: rotate(-3deg);
+  align-self: flex-start; /* sin esto, en una hoja en columna el sello se estira a todo el ancho */
+}
+
+.exp-part-hoja--menu .exp-part-sello {
+  align-self: center;
 }
 
 /* Botones */
@@ -240,4 +245,111 @@
   font-weight: 700;
   text-align: left;
   align-self: stretch;
+}
+
+/* =========================================================================
+ * RANKING, HISTORIA Y PAUSA
+ * ========================================================================= */
+
+/* Hoja más ancha para la tabla del ranking y el documento de la historia */
+.exp-part-hoja--ancha {
+  max-width: 720px;
+}
+
+.exp-part-nota {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+}
+
+/* Pausa: capa que tapa el juego (por encima del mapa y de los paneles, que usan z-index 1000) */
+.exp-part-capa--overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(29, 26, 22, 0.55);
+}
+
+/* Tabla del ranking, como un registro escrito a máquina */
+.exp-part-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.exp-part-tabla th {
+  padding: 6px 8px;
+  border-bottom: 1.5px solid var(--borde);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--tinta-suave);
+}
+
+.exp-part-tabla td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--regla);
+}
+
+.exp-part-tabla tbody tr:first-child td {
+  font-weight: 700;
+}
+
+.exp-part-num {
+  text-align: right;
+}
+
+.exp-part-tabla th.exp-part-num {
+  text-align: right;
+}
+
+/* Documento de la historia */
+.exp-part-documento {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.exp-part-documento p {
+  margin: 0;
+}
+
+.exp-part-documento .exp-part-documento-cierre {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--regla);
+  text-align: center;
+}
+
+/* Confirmación de abandonar, dentro del overlay */
+.exp-part-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-self: stretch;
+  padding: 10px;
+  border: 1px dashed var(--error);
+}
+
+.exp-part-confirmar-texto {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.exp-part-btn--peligro {
+  background: var(--error);
+  border-color: var(--error);
+}
+
+.exp-part-btn--peligro:hover:not(:disabled) {
+  background: var(--papel-claro);
+  color: var(--error);
 }
