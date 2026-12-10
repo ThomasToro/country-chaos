@@ -1,6 +1,8 @@
 # Consultas Cypher del árbol de mutaciones: nodos Mutacion, Atributo y TipoAgente y sus relaciones
 # Todo va con MERGE para poder cargar el árbol varias veces sin duplicar nada
 
+import json
+import redis
 from app.comun import conexiones
 
 BD = "neo4j"
@@ -157,7 +159,22 @@ def obtener_adquiridas(enfermedad_id):
     return [r.data() for r in records]
 
 
+TTL_DISPONIBLES = 300
+
+def _clave_disponibles(enfermedad_id):
+    return f"mutaciones:disponibles:{enfermedad_id}"
+
+
 def obtener_disponibles(enfermedad_id):
+    # Primero Redis; si no está, Neo4j y se guarda en Redis. Si Redis falla, se sigue con Neo4j.
+    clave = _clave_disponibles(enfermedad_id)
+    try:
+        en_cache = conexiones.cliente_redis.get(clave)
+    except redis.RedisError:
+        en_cache = None
+    if en_cache is not None:
+        return json.loads(en_cache)
+
     records = _correr(
         """
         MATCH (e:Enfermedad {id: $enfermedad_id})-[:ES_DE_TIPO]->(:TipoAgente)<-[:APLICA_A]-(m:Mutacion)
@@ -170,7 +187,13 @@ def obtener_disponibles(enfermedad_id):
         """,
         enfermedad_id=enfermedad_id,
     )
-    return [r.data() for r in records]
+    disponibles = [r.data() for r in records]
+
+    try:
+        conexiones.cliente_redis.setex(clave, TTL_DISPONIBLES, json.dumps(disponibles))
+    except redis.RedisError:
+        pass
+    return disponibles
 
 
 def registrar_compra(enfermedad_id, codigo, dia, costo):
@@ -184,4 +207,95 @@ def registrar_compra(enfermedad_id, codigo, dia, costo):
         """,
         enfermedad_id=enfermedad_id, codigo=codigo, dia=dia, costo=costo,
     )
+    invalidar_disponibles(enfermedad_id)
     return records[0]["puntos"]
+
+#PostgreSQL: enfermedades
+
+def existe_agente(agente):
+    records = _correr(
+        "MATCH (t:TipoAgente {nombre: $agente}) RETURN count(t) AS n",
+        agente=agente,
+    )
+    return records[0]["n"] > 0
+
+
+def crear_enfermedad(enfermedad_id, nombre, agente):
+
+    _correr(
+        """
+        MATCH (t:TipoAgente {nombre: $agente})
+        MERGE (e:Enfermedad {id: $enfermedad_id})
+          ON CREATE SET e.nombre = $nombre, e.puntos = 0, e.puntos_por_muertes = 0
+        MERGE (e)-[:ES_DE_TIPO]->(t)
+        """,
+        enfermedad_id=enfermedad_id, nombre=nombre, agente=agente,
+    )
+
+def obtener_contadores_puntos(enfermedad_id):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})
+        RETURN coalesce(e.puntos, 0) AS puntos, coalesce(e.puntos_por_muertes, 0) AS puntos_por_muertes
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return records[0].data() if records else None
+
+
+def sumar_puntos(enfermedad_id, ganados, por_muertes):
+    records = _correr(
+        """
+        MATCH (e:Enfermedad {id: $enfermedad_id})
+        SET e.puntos = coalesce(e.puntos, 0) + $ganados,
+            e.puntos_por_muertes = coalesce(e.puntos_por_muertes, 0) + $por_muertes
+        RETURN e.puntos AS puntos
+        """,
+        enfermedad_id=enfermedad_id, ganados=ganados, por_muertes=por_muertes,
+    )
+    return records[0]["puntos"]
+
+
+def invalidar_disponibles(enfermedad_id):
+    try:
+        conexiones.cliente_redis.delete(_clave_disponibles(enfermedad_id))
+    except redis.RedisError:
+        pass
+
+
+def invalidar_todos_los_disponibles():
+    # al recargar el árbol cambian costos y efectos: se borra la caché de todas las enfermedades
+    try:
+        for clave in conexiones.cliente_redis.scan_iter(match="mutaciones:disponibles:*"):
+            conexiones.cliente_redis.delete(clave)
+    except redis.RedisError:
+        pass
+
+
+def obtener_evolucion(enfermedad_id):
+    # Mutaciones adquiridas con su día y sus requisitos: el camino evolutivo de la enfermedad
+    records = _correr(
+        """
+        MATCH (:Enfermedad {id: $enfermedad_id})-[q:ADQUIRIO]->(m:Mutacion)
+        RETURN m.codigo AS codigo, m.nombre AS nombre, m.tipo AS tipo, q.dia AS dia, q.costo_pagado AS costo_pagado,
+               [(m)-[:REQUIERE]->(r:Mutacion) | r.codigo] AS requiere
+        ORDER BY q.dia, m.codigo
+        """,
+        enfermedad_id=enfermedad_id,
+    )
+    return [r.data() for r in records]
+
+
+def obtener_historial_puntos(enfermedad_id):
+    if not enfermedad_id.isdigit():
+        return []
+    filas = conexiones.conexion_pg.execute(
+        """
+        SELECT dia, puntos_ganados, puntos_disponibles
+        FROM historial_partida_dia
+        WHERE partida_id = %s
+        ORDER BY dia
+        """,
+        (int(enfermedad_id),),
+    ).fetchall()
+    return [{"dia": d, "puntos_ganados": g, "puntos_disponibles": s} for d, g, s in filas]

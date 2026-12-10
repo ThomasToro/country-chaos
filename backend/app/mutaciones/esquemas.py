@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from typing import Literal
 
 class ResumenCarga(BaseModel):
     cumple_criterios: bool
@@ -59,3 +60,48 @@ class CompraOut(BaseModel):
     dia: int
     costo_pagado: int
     puntos_restantes: int
+
+class NuevaEnfermedad(BaseModel):
+    id: str = Field(min_length=1)
+    nombre: str = Field(min_length=1, max_length=60)
+    agente: Literal["virus", "bacteria", "hongo", "parasito"]
+
+
+class EventosDiaIn(BaseModel):
+    primera_muerte: bool = False
+    ciudades_infectadas_nuevas: int = Field(default=0, ge=0)
+    tipos_ruta_nuevos: int = Field(default=0, ge=0)
+    ciudades_aniquiladas: int = Field(default=0, ge=0)
+    capital_aniquilada: bool = False
+
+
+class PuntosDiaIn(BaseModel):
+    muertes_totales: int = Field(ge=0)
+    eventos: EventosDiaIn = Field(default_factory=EventosDiaIn)
+
+
+class PuntosDiaOut(BaseModel):
+    puntos_ganados: int
+    puntos_disponibles: int
+
+
+class PasoEvolucion(BaseModel):
+    codigo: str
+    nombre: str
+    tipo: str
+    dia: int
+    costo_pagado: int
+    requiere: list[str]
+
+
+class Evolucion(BaseModel):
+    enfermedad_id: str
+    agente: str
+    pasos: list[PasoEvolucion]
+
+
+class PuntosDia(BaseModel):
+    dia: int
+    puntos_ganados: int
+    puntos_gastados: int
+    puntos_disponibles: int

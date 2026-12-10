@@ -1,9 +1,10 @@
 import csv
+import uuid
 from pathlib import Path
 from dataclasses import dataclass
 
 from app.mutaciones import repositorio 
-from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraOut, EstadoEnfermedad, MutacionDisponible
+from app.mutaciones.esquemas import ResumenCarga, Arbol, CompraOut, EstadoEnfermedad, MutacionDisponible, NuevaEnfermedad, Evolucion, PuntosDia
 
 RUTA_CSV = Path(__file__).resolve().parents[2] / "scripts" / "datos" / "mutaciones.csv"
 
@@ -91,6 +92,7 @@ def cargar_arbol_desde_csv() -> ResumenCarga:
 
     repositorio.crear_restricciones()
     repositorio.cargar_arbol(datos)
+    repositorio.invalidar_todos_los_disponibles()
 
     esperado = {
         "Mutacion": len(datos["mutaciones"]),
@@ -221,3 +223,65 @@ def comprar(enfermedad_id: str, codigo: str, dia: int) -> CompraOut:
     validar_compra(codigo, set(disponibles), enf["puntos"], costo)
     puntos = repositorio.registrar_compra(enfermedad_id, codigo, dia, costo)
     return CompraOut(codigo=codigo, dia=dia, costo_pagado=costo, puntos_restantes=puntos)
+
+class AgenteNoCargado(RuntimeError):
+    pass
+
+
+def crear_enfermedad(enfermedad_id: str, nombre: str, agente: str) -> None:
+    """Contrato con partidas: el id llega de afuera (str(partida_id)) y el nodo nace con 0 puntos"""
+    if not repositorio.existe_agente(agente):
+        raise AgenteNoCargado(
+            f"El agente {agente} no existe en Neo4j. Carga el árbol con POST /mutaciones/arbol/cargar"
+        )
+    repositorio.crear_enfermedad(enfermedad_id, nombre, agente)
+    repositorio.invalidar_disponibles(enfermedad_id)
+
+
+# 1 punto por cada 270.000 muertes acumuladas
+MUERTES_POR_PUNTO = 270_000
+
+
+def sumar_puntos_dia(enfermedad_id: str, muertes_totales: int, eventos: EventosDia) -> tuple[int, int]:
+    """Contrato con el motor: se llama al cerrar cada día. Devuelve (puntos_ganados, puntos_disponibles)"""
+    contadores = repositorio.obtener_contadores_puntos(enfermedad_id)
+    if contadores is None:
+        raise EnfermedadNoEncontrada(f"No existe la enfermedad {enfermedad_id}")
+
+    por_muertes = puntos_por_muertes(muertes_totales, MUERTES_POR_PUNTO, contadores["puntos_por_muertes"])
+    por_bonos = sum(b.puntos for b in bonos_del_dia(eventos))
+    ganados = por_muertes + por_bonos
+
+    disponibles = repositorio.sumar_puntos(enfermedad_id, ganados, por_muertes)
+    return ganados, disponibles
+
+
+def obtener_atributos(enfermedad_id: str) -> dict[str, int]:
+    """Contrato con el motor y con el país: los 11 atributos actuales (base + mutaciones, entre 0 y 100)"""
+    _, _, atributos = _leer_enfermedad(enfermedad_id)
+    return atributos
+
+def obtener_evolucion(enfermedad_id: str) -> Evolucion:
+    """Camino evolutivo: qué mutaciones adquirió, en qué día y de cuál dependen."""
+    enf = repositorio.obtener_enfermedad(enfermedad_id)
+    if enf is None:
+        raise EnfermedadNoEncontrada(f"No existe la enfermedad {enfermedad_id}")
+    return Evolucion(
+        enfermedad_id=enfermedad_id,
+        agente=enf["agente"],
+        pasos=repositorio.obtener_evolucion(enfermedad_id),
+    )
+
+
+def obtener_historial_puntos(enfermedad_id: str) -> list[PuntosDia]:
+    """Puntos ganados y gastados por día. Lo gastado sale de: anterior + ganados - disponibles."""
+    if repositorio.obtener_enfermedad(enfermedad_id) is None:
+        raise EnfermedadNoEncontrada(f"No existe la enfermedad {enfermedad_id}")
+    historial = []
+    anterior = 0
+    for fila in repositorio.obtener_historial_puntos(enfermedad_id):
+        gastados = anterior + fila["puntos_ganados"] - fila["puntos_disponibles"]
+        historial.append(PuntosDia(dia=fila["dia"], puntos_ganados=fila["puntos_ganados"],
+                                   puntos_gastados=gastados, puntos_disponibles=fila["puntos_disponibles"]))
+        anterior = fila["puntos_disponibles"]
+    return historial
