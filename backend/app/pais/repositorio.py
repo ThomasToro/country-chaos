@@ -6,7 +6,6 @@ from app.comun import conexiones
 
 BD = "neo4j"
 CLAVES_CACHE_MAPA = ("mapa:rutas:activas", "mapa:completo")
-_conexion_pg_inicializada: int | None = None
 
 
 def _correr(consulta: str, **parametros):
@@ -139,58 +138,14 @@ def restaurar_todas_las_rutas() -> int:
 
 # ---------------------------------------------------------------------------
 # PostgreSQL — decisiones_pais e historial_pais_dia (sección 5.9 CONTRATO.md)
-# Nota: cuando Rol 4 cree la tabla `partidas(id)`, se añade la FK con
-# ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY (partida_id) REFERENCES partidas(id).
+# Las tablas (con sus FKs a partidas) se crean con: python -m scripts.crear_tablas
 # ---------------------------------------------------------------------------
 
 
-def asegurar_tablas_postgres() -> None:
-    """Crea de forma idempotente las tablas del módulo país si aún no existen."""
-    global _conexion_pg_inicializada
-
-    conn = conexiones.conexion_pg
-    if conn is None:
+def _obtener_conexion_pg():
+    if conexiones.conexion_pg is None:
         raise RuntimeError("Conexión a PostgreSQL no inicializada")
-
-    if _conexion_pg_inicializada == id(conn):
-        return
-
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS decisiones_pais (
-                id SERIAL PRIMARY KEY,
-                partida_id INT NOT NULL,
-                dia INT NOT NULL,
-                tipo_medida VARCHAR(40) NOT NULL,
-                objetivo VARCHAR(120) NOT NULL,
-                motivo TEXT NOT NULL,
-                noticia TEXT NOT NULL,
-                creado_en TIMESTAMP NOT NULL DEFAULT NOW()
-            )
-            """
-        )
-        cur.execute(
-            """
-            CREATE INDEX IF NOT EXISTS idx_decisiones_pais_partida_dia
-            ON decisiones_pais (partida_id, dia DESC, id DESC)
-            """
-        )
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS historial_pais_dia (
-                partida_id INT NOT NULL,
-                dia INT NOT NULL,
-                detectada BOOLEAN NOT NULL,
-                nivel_alerta VARCHAR(30) NOT NULL,
-                cura_pct NUMERIC(5,2) NOT NULL,
-                presion_social NUMERIC(5,2) NOT NULL,
-                PRIMARY KEY (partida_id, dia)
-            )
-            """
-        )
-
-    _conexion_pg_inicializada = id(conn)
+    return conexiones.conexion_pg
 
 
 def guardar_decisiones(partida_id: int, decisiones: list[dict]) -> int:
@@ -198,7 +153,6 @@ def guardar_decisiones(partida_id: int, decisiones: list[dict]) -> int:
     if not decisiones:
         return 0
 
-    asegurar_tablas_postgres()
     filas = [
         (
             partida_id,
@@ -210,7 +164,7 @@ def guardar_decisiones(partida_id: int, decisiones: list[dict]) -> int:
         )
         for d in decisiones
     ]
-    with conexiones.conexion_pg.cursor() as cur:
+    with _obtener_conexion_pg().cursor() as cur:
         cur.executemany(
             """
             INSERT INTO decisiones_pais (
@@ -232,8 +186,7 @@ def guardar_historial_dia(
     presion_social: float,
 ) -> None:
     """Guarda o actualiza (ON CONFLICT) el resumen diario del país en historial_pais_dia."""
-    asegurar_tablas_postgres()
-    with conexiones.conexion_pg.cursor() as cur:
+    with _obtener_conexion_pg().cursor() as cur:
         cur.execute(
             """
             INSERT INTO historial_pais_dia (
@@ -252,8 +205,7 @@ def guardar_historial_dia(
 
 def obtener_decisiones(partida_id: int, limit: int = 50) -> list[dict]:
     """Devuelve las decisiones de una partida ordenadas de más reciente a más antigua."""
-    asegurar_tablas_postgres()
-    with conexiones.conexion_pg.cursor() as cur:
+    with _obtener_conexion_pg().cursor() as cur:
         cur.execute(
             """
             SELECT tipo_medida, objetivo, dia, motivo, noticia
@@ -280,8 +232,7 @@ def obtener_decisiones(partida_id: int, limit: int = 50) -> list[dict]:
 
 def obtener_historial_cura(partida_id: int) -> list[dict]:
     """Devuelve la serie temporal por día (ordenada ASC) de cura, alerta y presión social."""
-    asegurar_tablas_postgres()
-    with conexiones.conexion_pg.cursor() as cur:
+    with _obtener_conexion_pg().cursor() as cur:
         cur.execute(
             """
             SELECT dia, cura_pct, nivel_alerta, presion_social
