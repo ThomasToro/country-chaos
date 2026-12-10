@@ -407,10 +407,16 @@
 
 .exp-pais-tab:hover {
   background: var(--papel);
+  color: var(--tinta);
 }
 
 .exp-pais-tab--activo {
   background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.exp-pais-tab--activo:hover {
+  background: #352e25;
   color: var(--papel-claro);
 }
 

@@ -164,7 +164,7 @@ function construirTitularesTicker(decisionesHoy, historial) {
 function PanelPais({ estado }) {
   const [minimizado, setMinimizado] = useState(false);
   const [archivoAbierto, setArchivoAbierto] = useState(false);
-  const [tab, setTab] = useState("hoy");
+  const [tab, setTab] = useState("historial");
   const [soloCriticas, setSoloCriticas] = useState(false);
   const [historial, setHistorial] = useState([]);
 
@@ -186,7 +186,7 @@ function PanelPais({ estado }) {
           const partida = await respPartida.json();
           if (partida?.id && !cancelado) {
             const respDec = await fetch(
-              `${API_BASE}/pais/decisiones/${partida.id}?limit=100`
+              `${API_BASE}/pais/decisiones/${partida.id}?limit=500`
             );
             if (respDec.ok && !cancelado) {
               const datos = await respDec.json();
@@ -204,7 +204,7 @@ function PanelPais({ estado }) {
       if (!cancelado && nuevasDia.length > 0) {
         setHistorial((prev) => {
           const sinDiaActual = prev.filter((d) => d.dia !== diaActual);
-          return [...nuevasDia, ...sinDiaActual].slice(0, 120);
+          return [...nuevasDia, ...sinDiaActual].slice(0, 500);
         });
       }
     }
@@ -573,7 +573,12 @@ function PanelPais({ estado }) {
           <button
             type="button"
             className="exp-pais-teletipo-btn"
-            onClick={() => setArchivoAbierto((v) => !v)}
+            onClick={() => {
+              setArchivoAbierto((abierto) => {
+                if (!abierto) setTab("historial");
+                return !abierto;
+              });
+            }}
           >
             {archivoAbierto
               ? "Ocultar ▼"
