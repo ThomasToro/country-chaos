@@ -13,10 +13,18 @@ function App(){
     //traer el estad de la partida
     const [estado, setEstado]= useState(null)
 
+    const [mensaje, setMensaje]= useState(null)
+
     function avanzar_dia(){
       fetch("http://localhost:8000/contagio/avanzar-dia", { method: "POST" })
-        .then((r) => { if (!r.ok) return null; return r.json(); })
-        .then((datos) => { if (datos) { setEstado(datos); cargarMapa();}});
+        .then((r) => { 
+          if (!r.ok) {
+            r.json().then((err)=> setMensaje(err.detail))
+            return null //hubo error
+          }
+          return r.json() //todo salio bien
+        })
+        .then((datos) => { if (datos) { setEstado(datos); cargarMapa(); setMensaje(null)}});
     }
 
     function cargarMapa(){
@@ -46,11 +54,16 @@ function App(){
         
     }, []);
 
+    //Es verdadera solo si hay estado y tiene resultado
+    const terminada = estado?.resultado != null; 
+
 
 
     return <div>
 
-      <button onClick={avanzar_dia}>Avanzar Día</button>
+      <button disabled={estado==null || terminada} onClick={avanzar_dia}>Avanzar Día</button>
+      {mensaje && <p>{mensaje}</p>}
+      {terminada && <p>{estado.resultado==="ganada"?"¡Has ganado, acabaste con Colombia!" : "Perdiste, el país desarrolló la cura"}</p>}
       <PanelResumen estado={estado}></PanelResumen>
       <PanelPais estado={estado} />
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
