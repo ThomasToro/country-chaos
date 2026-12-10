@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import MapaJuego from "./componentes/MapaJuego";
 import PanelResumen from "./componentes/PanelResumen";
 import PanelPais from "./componentes/PanelPais";
+import PanelMutaciones from "./componentes/PanelMutaciones";
 
 
 
@@ -67,6 +68,7 @@ function App(){
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
       <PanelResumen estado={estado} onAvanzar={avanzar_dia} deshabilitado={estado==null || terminada} mensaje={mensaje}></PanelResumen>
       <PanelPais estado={estado} />
+      <PanelMutaciones estado={estado} />
 
       {terminada && !finCerrado && <div className="exp-cont-capa">
         <div className={`exp-cont-fin exp-cont-fin--${estado.resultado}`}>
