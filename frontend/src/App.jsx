@@ -10,14 +10,28 @@ function App(){
 
     //traer el estad de la partida
     const [estado, setEstado]= useState(null)
-    
-    useEffect(() => {
-        fetch("http://localhost:8000/contagio/mapa")
+
+    function avanzar_dia(){
+      fetch("http://localhost:8000/contagio/avanzar-dia", { method: "POST" })
+        .then((r) => { if (!r.ok) return null; return r.json(); })
+        .then((datos) => { if (datos) { setEstado(datos); cargarMapa();}});
+    }
+
+    function cargarMapa(){
+
+      fetch("http://localhost:8000/contagio/mapa")
         .then((respuesta) => respuesta.json())   // convierte la respuesta a objeto
         .then((json) => {
             setCiudades(json.ciudades);
             setRutas(json.rutas);
         });    // guarda lo que te interesa
+      
+    }
+    
+    useEffect(() => {
+
+        
+        cargarMapa();
 
         fetch("http://localhost:8000/contagio/estado")
         .then((respuesta)=>{
@@ -25,13 +39,20 @@ function App(){
           return respuesta.json();
         }).then((json)=> {
           setEstado(json)
+          
         })
         
     }, []);
 
 
 
-    return <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />;
+    return <div>
+
+      <button onClick={avanzar_dia}>Avanzar Día</button>
+      <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
+
+      
+          </div>
   }
 
 export default  App;

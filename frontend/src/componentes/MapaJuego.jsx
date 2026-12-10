@@ -79,7 +79,7 @@ function MapaJuego({ciudades,rutas,estado}){
     const listaRutas = rutas.map (
         ruta => {
         
-       
+    
 
         return <Polyline key={`${ruta.origen}-${ruta.destino}-${ruta.tipo}`} positions={[latitud_longitud[ruta.origen],latitud_longitud[ruta.destino]]} pathOptions={estilo_ruta(ruta.estado)}>
 
@@ -127,7 +127,7 @@ function MapaJuego({ciudades,rutas,estado}){
 
 
 
-    return<MapContainer style={{height: "100vh"}} center={[4.5, -74]} zoom={6} scrollWheelZoom={true}>
+    return<MapContainer style={{height: "90vh"}} center={[4.5, -74]} zoom={6} scrollWheelZoom={true}>
         <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
