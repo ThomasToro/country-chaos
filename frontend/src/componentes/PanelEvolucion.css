@@ -1,0 +1,279 @@
+.exp-evo-capa {
+    --papel: #efe8d8;
+    --papel-claro: #f6f1e5;
+    --papel-kraft: #e2d7be;
+    --tinta: #1d1a16;
+    --tinta-suave: #453d31;
+    --regla: #bfb296;
+    --borde: #2a241d;
+    --sello: #5b3a70;
+    --error: #a61c1c;
+    --sombra: 4px 4px 0 rgba(29, 26, 22, 0.28);
+    --serif: Georgia, "Times New Roman", Times, serif;
+    --mono: "Courier New", Courier, monospace;
+
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1000;
+    color: var(--tinta);
+    font-family: var(--mono);
+}
+
+.exp-evo-capa *,
+.exp-evo-capa *::before,
+.exp-evo-capa *::after {
+    box-sizing: border-box;
+}
+
+.exp-evo-carpeta {
+    position: fixed;
+    left: 16px;
+    bottom: 66px;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.exp-evo-carpeta--minimizado {
+    width: auto;
+}
+
+/* Pestaña inferior de carpeta manila */
+.exp-evo-pestana {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--papel-kraft);
+    border: 1.5px solid var(--borde);
+    border-top: none;
+    padding: 4px 10px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    position: relative;
+    top: -1.5px;
+    z-index: 2;
+}
+
+.exp-evo-pestana-btn {
+    border: 1px solid var(--borde);
+    background: var(--papel-claro);
+    color: var(--tinta);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    padding: 1px 5px;
+    cursor: pointer;
+}
+
+.exp-evo-pestana-btn:hover {
+    background: var(--tinta);
+    color: var(--papel-claro);
+}
+
+.exp-evo-hoja {
+    width: 100%;
+    background: var(--papel);
+    border: 1.5px solid var(--borde);
+    box-shadow: var(--sombra);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow: hidden;
+}
+
+.exp-evo-tabs {
+    display: flex;
+    gap: 5px;
+    padding-bottom: 7px;
+    border-bottom: 1.5px solid var(--borde);
+}
+
+.exp-evo-tab {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border: 1px solid var(--borde);
+    background: var(--papel-claro);
+    color: var(--tinta);
+    cursor: pointer;
+}
+
+.exp-evo-tab:hover {
+    background: var(--papel);
+}
+
+.exp-evo-tab--activo,
+.exp-evo-tab--activo:hover {
+    background: var(--tinta);
+    color: var(--papel-claro);
+}
+
+.exp-evo-cuerpo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+}
+
+.exp-evo-aviso {
+    margin: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--regla);
+    border-left: 3px solid var(--error);
+    background: var(--papel-claro);
+    color: var(--error);
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.exp-evo-nota-vacia {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--tinta-suave);
+    font-style: italic;
+}
+
+/* Evolución agrupada por día */
+.exp-evo-dia {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.exp-evo-dia-titulo {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--tinta);
+    background: var(--papel-kraft);
+    border: 1px solid var(--regla);
+    padding: 1px 6px;
+    align-self: flex-start;
+}
+
+.exp-evo-item {
+    background: var(--papel-claro);
+    border: 1px solid var(--regla);
+    border-left: 3px solid var(--sello);
+    padding: 5px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.exp-evo-item-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.exp-evo-item-nombre {
+    font-family: var(--serif);
+    font-size: 0.84rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.exp-evo-item-costo {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--sello);
+    white-space: nowrap;
+}
+
+.exp-evo-efectos {
+    font-size: 0.7rem;
+    color: var(--tinta-suave);
+    line-height: 1.35;
+}
+
+/* Historial de puntos */
+.exp-evo-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.exp-evo-movimiento {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 2px 8px;
+    background: var(--papel-claro);
+    border: 1px solid var(--regla);
+    border-left: 3px solid var(--tinta-suave);
+    padding: 5px 8px;
+}
+
+.exp-evo-movimiento-dia {
+    font-size: 0.66rem;
+    font-weight: 700;
+    background: var(--papel-kraft);
+    border: 1px solid var(--regla);
+    padding: 0 4px;
+}
+
+.exp-evo-movimiento-motivo {
+    font-family: var(--serif);
+    font-size: 0.8rem;
+    line-height: 1.25;
+}
+
+.exp-evo-movimiento-cambio {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #2f5d46;
+    white-space: nowrap;
+}
+
+.exp-evo-movimiento-cambio--gasto {
+    color: var(--error);
+}
+
+.exp-evo-movimiento-saldo {
+    grid-column: 2 / 4;
+    font-size: 0.64rem;
+    color: var(--tinta-suave);
+}
+
+.exp-evo-cuerpo::-webkit-scrollbar {
+    width: 6px;
+}
+
+.exp-evo-cuerpo::-webkit-scrollbar-thumb {
+    background: var(--regla);
+}
+
+.exp-evo-capa button:focus-visible {
+    outline: 2px solid var(--sello);
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    .exp-evo-carpeta {
+        left: 10px;
+        bottom: 60px;
+        width: 270px;
+    }
+}

@@ -239,7 +239,7 @@ function PanelMutaciones({ estado }) {
                         <div className="exp-mut-hoja-header">
                             <div className="exp-mut-doc-meta">
                                 <span className="exp-mut-doc-org">Laboratorio de evolución</span>
-                                <h2 className="exp-mut-doc-titulo">Árbol de mutaciones</h2>
+                                <h2 className="exp-mut-doc-titulo">Mutaciones</h2>
                             </div>
                             <span className="exp-mut-sello" aria-label="Puntos disponibles">
                                 {puntos} pts

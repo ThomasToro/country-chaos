@@ -4,7 +4,7 @@ import MapaJuego from "./componentes/MapaJuego";
 import PanelResumen from "./componentes/PanelResumen";
 import PanelPais from "./componentes/PanelPais";
 import PanelMutaciones from "./componentes/PanelMutaciones";
-
+import PanelEvolucion from "./componentes/PanelEvolucion";
 
 function App() {
   const [ciudades, setCiudades] = useState([]);   // empieza como lista vacía
@@ -68,6 +68,7 @@ function App() {
     <PanelResumen estado={estado} onAvanzar={avanzar_dia} deshabilitado={estado == null || terminada} mensaje={mensaje}></PanelResumen>
     <PanelPais estado={estado} />
     <PanelMutaciones estado={estado} />
+    <PanelEvolucion estado={estado} />
 
     {terminada && !finCerrado && <div className="exp-cont-capa">
       <div className={`exp-cont-fin exp-cont-fin--${estado.resultado}`}>
