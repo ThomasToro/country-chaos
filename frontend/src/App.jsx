@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import MapaJuego from "./componentes/MapaJuego";
 import PanelResumen from "./componentes/PanelResumen";
+import PanelPais from "./componentes/PanelPais";
 
 
 
@@ -51,6 +52,7 @@ function App(){
 
       <button onClick={avanzar_dia}>Avanzar Día</button>
       <PanelResumen estado={estado}></PanelResumen>
+      <PanelPais estado={estado} />
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
 
       
