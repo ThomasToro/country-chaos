@@ -332,6 +332,17 @@ def avanzar_dia():
 
     }
 
+    # Atributos actuales de la enfermedad (base + mutaciones compradas), desde mutaciones.
+    # Si la enfermedad no existe, se quedan los de TABLA.
+    try: 
+
+        estado["atributos"]= mutaciones_servicio.obtener_atributos(str(estado["partida_id"]))
+
+
+    except mutaciones_servicio.EnfermedadNoEncontrada:
+        pass
+
+
     for ciudad in estado["ciudades"].values():
 
         atributos = atributos_efectivos(ciudad)
