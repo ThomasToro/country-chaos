@@ -9,6 +9,7 @@ from app.partidas import repositorio
 from app.partidas.esquemas import PartidaIn
 from app.pais import servicio as pais_servicio
 from app.contagio import servicio as contagio_servicio
+from app.mutaciones import servicio as mutaciones_servicio
 
 
 # Busca la partida y lanza LookupError si no existe.
@@ -30,18 +31,22 @@ def crear_partida(datos: PartidaIn):
         jugador_id, datos.ciudad_inicial, datos.nombre_enfermedad, datos.agente
     )
 
-    # PENDIENTE (Diana): mutaciones.servicio.crear_enfermedad(str(partida_id), nombre, agente)
-    # mutaciones_servicio.crear_enfermedad(str(partida_id), datos.nombre_enfermedad, datos.agente)
-
-    # Reiniciar el país (rutas abiertas, cura en 0) y arrancar el motor en memoria.
+    # Crear la enfermedad en Neo4j (id = str(partida_id)), reiniciar el país (rutas abiertas, cura en 0)
+    # y arrancar el motor en memoria.
     # Si alguno falla, la partida ya existe en PostgreSQL como 'activa' y bloquearía las nuevas
     # (solo se permite una en curso). Por eso se marca 'perdida', se borra partida:activa y se relanza el error.
     try:
+        mutaciones_servicio.crear_enfermedad(str(partida_id), datos.nombre_enfermedad, datos.agente)
         pais_servicio.reiniciar_pais()
         contagio_servicio.iniciar_partida(partida_id, datos.agente, datos.ciudad_inicial)
-    except Exception:
+    except Exception as e:
         repositorio.cambiar_estado(partida_id, "perdida")
         repositorio.borrar_partida_activa()
+        # AgenteNoCargado es RuntimeError (árbol de mutaciones sin cargar): no es un fallo del servidor,
+        # sino una condición previa que falta. Se convierte en ValueError para que el router responda 409
+        # con el mensaje de Diana, sin tocar el router. Cualquier otro error se relanza igual (500).
+        if isinstance(e, mutaciones_servicio.AgenteNoCargado):
+            raise ValueError(str(e)) from e
         raise
 
     repositorio.guardar_partida_activa(partida_id)

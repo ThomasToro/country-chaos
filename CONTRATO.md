@@ -496,11 +496,9 @@ Transiciones de `estado`: `activa → pausada → activa`, y `activa | pausada �
 | `terminar(partida_id, resultado)` | Motor, al detectar el fin; también el endpoint `/terminar` | Pasa la partida a `"ganada"` o `"perdida"` y borra `ranking:top10` y `partida:activa` de Redis |
 | `esta_activa(partida_id) -> bool` | Motor, en `/contagio/avanzar-dia` | `True` solo si la partida existe y está `"activa"`; `False` si no existe, está pausada o terminó. No lanza excepciones |
 
-### Pendiente de acordar con el equipo
+### Acordado con el equipo
 
-- **Diana:** función `mutaciones.servicio.crear_enfermedad(enfermedad_id, nombre, agente)` que cree el nodo `:Enfermedad` (con `puntos = 0`) y lo conecte con `:ES_DE_TIPO` a su `:TipoAgente`. Partidas la llamará al crear la partida con `enfermedad_id = str(partida_id)`.
-- **Thomas:** que el motor llame a `partidas.servicio.guardar_dia(partida_id, dia, ciudades, puntos_ganados, puntos_disponibles, cura_pct)` al cerrar cada día. `ciudades` es la lista con `nombre`, `sanos`, `infectados` y `muertos` de cada ciudad. Además, que al cerrar el día revise el fin de la partida (suma de `sanos == 0` → `"ganada"`; `cura_pct >= 100` → `"perdida"`) y llame a `partidas.servicio.terminar(partida_id, resultado)`.
-- **Santiago:** propongo crear sus tablas `decisiones_pais` e `historial_pais_dia` (sección 5.9) en el mismo script SQL, porque tienen FK a `partidas(id)` y deben crearse después de ella.
+Integrado en `main`: `crear_partida` llama a `mutaciones.servicio.crear_enfermedad(str(partida_id), nombre, agente)` (Diana) antes de reiniciar el país; el motor (Thomas) llama a `guardar_dia`, `terminar` y `esta_activa`; y las tablas `decisiones_pais` e `historial_pais_dia` (Santiago) se crean en `scripts/crear_tablas.sql`, después de `partidas`.
 
 ---
 
@@ -528,7 +526,7 @@ Ejemplo completo del JSON que el backend manda en cada día. Este ejemplo es el 
 | GET | `/pais/cura/{partida_id}` | Santiago | `partida_id` | `list[{dia, cura_pct, nivel_alerta, presion_social}]` | PROVISIONAL |
 | POST | `/pais/reiniciar` | Santiago | — | `{"ok": true, "rutas_restauradas": int}` — restaura las 138 rutas en Neo4j (`abierta`, `flujo_actual = flujo_base`), reinicia el estado en memoria del país e invalida las claves de rutas en Redis | PROVISIONAL |
 | POST | `/pais/evaluar` | Santiago | `PaisInput` | `PaisOutput` — endpoint de soporte para pruebas aisladas desde Swagger (`/docs`); en partida real el motor llama directo en Python a `app.pais.servicio.evaluar_dia(...)` | PROVISIONAL |
-| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `201` con `Partida`: `{"id": 7, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá", "estado": "activa", "dia_actual": 0, "creado_en": "2026-12-08T15:00:00", "terminada_en": null}`. El id de la enfermedad en Neo4j es `str(id)`. Error `409` si ya hay una partida activa o pausada; `422` si `agente` no es válido | PROVISIONAL |
+| POST | `/partidas` | rol 4 | `{"jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá"}` | `201` con `Partida`: `{"id": 7, "jugador": "Ana", "nombre_enfermedad": "Gripe X", "agente": "virus", "ciudad_inicial": "Bogotá", "estado": "activa", "dia_actual": 0, "creado_en": "2026-12-08T15:00:00", "terminada_en": null}`. El id de la enfermedad en Neo4j es `str(id)`. Error `409` si ya hay una partida activa o pausada, o si el árbol de mutaciones no está cargado en Neo4j (correr antes `POST /mutaciones/arbol/cargar`); `422` si `agente` no es válido | PROVISIONAL |
 | POST | `/partidas/{id}/pausar` | rol 4 | `id` | `Partida` (igual que arriba) con `"estado": "pausada"` — error `409` si no está `activa`; `404` si no existe | PROVISIONAL |
 | POST | `/partidas/{id}/reanudar` | rol 4 | `id` | `Partida` con `"estado": "activa"` — error `409` si no está `pausada`; `404` si no existe | PROVISIONAL |
 | POST | `/partidas/{id}/terminar` | rol 4 | `id` + `{"resultado": "ganada"}` o `{"resultado": "perdida"}` | `Partida` con `"estado": "ganada"` y `"terminada_en": "2026-12-08T15:30:00"` — error `409` si ya terminó; `404` si no existe; `422` si `resultado` no es válido. Para pruebas desde `/docs` y el botón "abandonar" (`"perdida"`); en partida real lo llama el motor (sección 6) | PROVISIONAL |
@@ -548,6 +546,7 @@ Cada módulo agrega aquí sus endpoints con el prefijo de su router: `/contagio`
 | `mapa:completo` | JSON completo de ciudades y rutas del mapa (`GET /contagio/mapa`) | `300s` | Rol 3 cierra o reabre rutas en Neo4j, o se ejecuta `POST /pais/reiniciar` (`redis.delete`) | Rol 1 (lee/escribe) y Rol 3 (invalida) |
 | `ranking:top10` | JSON del top 10 de `GET /partidas/ranking` | `60s` | Termina cualquier partida: se borra dentro de `partidas.servicio.terminar()` (`redis.delete`), que lo llaman tanto el endpoint como el motor | Rol 4 |
 | `partida:activa` | `id` de la partida `activa` o `pausada` (texto, ej. `"7"`) | No expira | La partida termina: se borra dentro de `partidas.servicio.terminar()`; o arranca el servidor y se marcan como `"perdida"` las partidas sin terminar (`redis.delete`) | Rol 4 |
+| `mutaciones:disponibles:{id}` | JSON de las mutaciones que la enfermedad `{id}` puede comprar (`GET /mutaciones/enfermedades/{id}/disponibles`) | `300s` (`setex`) | Se compra una mutación o se crea la enfermedad (`redis.delete` de su clave); se recarga el árbol con `POST /mutaciones/arbol/cargar` (borra todas con `scan_iter("mutaciones:disponibles:*")`) | Rol 2 (Diana) |
 
 Por qué se cachean:
 
