@@ -1,6 +1,6 @@
 
 
-import { MapContainer, TileLayer, Popup, CircleMarker, Polyline } from 'react-leaflet'
+import { MapContainer, TileLayer, Popup, CircleMarker, Polyline, ZoomControl } from 'react-leaflet'
 
 //no se usa ni usestate ni useeffect porque las ciudades y rutas llegan hechas
 
@@ -127,11 +127,12 @@ function MapaJuego({ciudades,rutas,estado}){
 
 
 
-    return<MapContainer style={{height: "90vh"}} center={[4.5, -74]} zoom={6} scrollWheelZoom={true}>
+    return<MapContainer style={{height: "90vh"}} center={[4.5, -74]} zoom={6} scrollWheelZoom={true} zoomControl={false}>
         <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <ZoomControl position="topright" />
         {listaRutas}
         {listaCiudades}
     </MapContainer>
