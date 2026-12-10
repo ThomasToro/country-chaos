@@ -1,0 +1,390 @@
+/* Estilo Expediente Clasificado para la parte de contagio (mapa, resumen y controles).
+ * Replica la paleta y piezas de PanelPais.css (papel, tinta, sello de goma, kraft).
+ * Encapsulado bajo `.exp-cont-*` para no chocar con `.exp-pais-*`. */
+
+.exp-cont-capa {
+  --papel: #efe8d8;
+  --papel-claro: #f6f1e5;
+  --papel-kraft: #e2d7be;
+  --tinta: #1d1a16;
+  --tinta-suave: #453d31;
+  --regla: #bfb296;
+  --borde: #2a241d;
+  --sello: #4a5548;
+  --sello-fondo: rgba(74, 85, 72, 0.08);
+  --sombra: 4px 4px 0 rgba(29, 26, 22, 0.28);
+  --serif: Georgia, "Times New Roman", Times, serif;
+  --mono: "Courier New", Courier, monospace;
+}
+
+/* Sello según nivel de alerta (mismos colores que el expediente del país) */
+.exp-cont-capa--bajo_riesgo {
+  --sello: #8f5c00;
+  --sello-fondo: rgba(143, 92, 0, 0.09);
+}
+
+.exp-cont-capa--potencialmente_peligroso {
+  --sello: #b43c09;
+  --sello-fondo: rgba(180, 60, 9, 0.1);
+}
+
+.exp-cont-capa--crisis_total {
+  --sello: #a61c1c;
+  --sello-fondo: rgba(166, 28, 28, 0.12);
+}
+
+.exp-cont-capa *,
+.exp-cont-capa *::before,
+.exp-cont-capa *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================================================
+ * CARPETA DE INFORME EPIDEMIOLÓGICO (IZQUIERDA ARRIBA)
+ * ========================================================================= */
+
+.exp-cont-capa {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  color: var(--tinta);
+  font-family: var(--mono);
+}
+
+.exp-cont-carpeta-wrap {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  width: 290px;
+  max-width: calc(100vw - 32px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.exp-cont-carpeta-wrap--minimizado {
+  width: auto;
+}
+
+.exp-cont-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--papel-kraft);
+  border: 1.5px solid var(--borde);
+  border-bottom: none;
+  padding: 4px 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  position: relative;
+  top: 1.5px;
+  z-index: 2;
+}
+
+.exp-cont-pestana-btn {
+  border: 1px solid var(--borde);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 5px;
+  cursor: pointer;
+}
+
+.exp-cont-pestana-btn:hover {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.exp-cont-hoja {
+  width: 100%;
+  background: var(--papel);
+  border: 1.5px solid var(--borde);
+  box-shadow: var(--sombra);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+}
+
+.exp-cont-hoja-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--borde);
+}
+
+.exp-cont-doc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-cont-doc-org {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-cont-doc-titulo {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.exp-cont-sello {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 2px solid var(--sello);
+  outline: 1px solid var(--sello);
+  outline-offset: -4px;
+  color: var(--sello);
+  background: var(--sello-fondo);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-2.5deg);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Tabla impresa de cifras */
+.exp-cont-tabla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--regla);
+  background: var(--papel-claro);
+}
+
+.exp-cont-celda {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-cont-celda:nth-child(even) {
+  border-left: 1px solid var(--regla);
+}
+
+.exp-cont-celda:nth-child(n + 3) {
+  border-top: 1px solid var(--regla);
+}
+
+.exp-cont-celda-lbl {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-cont-celda-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Campo de formulario con regla de progreso */
+.exp-cont-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.exp-cont-campo-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dotted var(--regla);
+  padding-bottom: 3px;
+}
+
+.exp-cont-campo-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-cont-campo-val {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.exp-cont-regla-track {
+  position: relative;
+  height: 11px;
+  background: var(--papel-claro);
+  border: 1px solid var(--borde);
+}
+
+.exp-cont-regla-fill {
+  height: 100%;
+  background: var(--sello);
+  transition: width 0.25s ease;
+}
+
+/* Leyenda del mapa */
+.exp-cont-leyenda {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+
+.exp-cont-leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.exp-cont-punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  flex-shrink: 0;
+}
+
+.exp-cont-linea {
+  width: 22px;
+  height: 0;
+  border-top-width: 2px;
+  flex-shrink: 0;
+}
+
+/* Botón de avanzar día como sello/tecla de máquina de escribir */
+.exp-cont-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--borde);
+  background: var(--tinta);
+  color: var(--papel-claro);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(29, 26, 22, 0.28);
+}
+
+.exp-cont-btn:hover:not(:disabled) {
+  background: var(--papel-claro);
+  color: var(--tinta);
+}
+
+.exp-cont-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(29, 26, 22, 0.28);
+}
+
+.exp-cont-btn:disabled {
+  background: var(--papel-kraft);
+  color: var(--tinta-suave);
+  border-style: dashed;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.exp-cont-error {
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid #a61c1c;
+  border-left: 3px solid #a61c1c;
+  background: rgba(166, 28, 28, 0.06);
+  color: #a61c1c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.exp-cont-nota-vacia {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--tinta-suave);
+  font-style: italic;
+}
+
+/* =========================================================================
+ * FIN DE PARTIDA: HOJA CENTRAL CON SELLO "CASO CERRADO"
+ * ========================================================================= */
+
+.exp-cont-fin {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 26, 22, 0.35);
+  pointer-events: auto;
+  z-index: 1100;
+  padding: 16px;
+}
+
+.exp-cont-fin-hoja {
+  position: relative;
+  width: 380px;
+  max-width: 100%;
+  background: var(--papel);
+  border: 1.5px solid var(--borde);
+  box-shadow: 6px 6px 0 rgba(29, 26, 22, 0.35);
+  padding: 18px 20px 20px;
+  text-align: center;
+}
+
+.exp-cont-fin-sello {
+  display: inline-block;
+  margin: 6px 0 14px;
+  padding: 6px 14px;
+  border: 3px solid var(--sello);
+  outline: 1px solid var(--sello);
+  outline-offset: -6px;
+  color: var(--sello);
+  background: var(--sello-fondo);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.exp-cont-fin--ganada {
+  --sello: #a61c1c;
+  --sello-fondo: rgba(166, 28, 28, 0.1);
+}
+
+.exp-cont-fin--perdida {
+  --sello: #3e5c45;
+  --sello-fondo: rgba(62, 92, 69, 0.1);
+}
+
+.exp-cont-fin-texto {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.exp-cont-fin .exp-cont-btn {
+  width: auto;
+}

@@ -15,6 +15,9 @@ function App(){
 
     const [mensaje, setMensaje]= useState(null)
 
+    //para poder cerrar la hoja de fin de partida y ver el mapa final
+    const [finCerrado, setFinCerrado]= useState(false)
+
     function avanzar_dia(){
       fetch("http://localhost:8000/contagio/avanzar-dia", { method: "POST" })
         .then((r) => { 
@@ -61,12 +64,20 @@ function App(){
 
     return <div>
 
-      <button disabled={estado==null || terminada} onClick={avanzar_dia}>Avanzar Día</button>
-      {mensaje && <p>{mensaje}</p>}
-      {terminada && <p>{estado.resultado==="ganada"?"¡Has ganado, acabaste con Colombia!" : "Perdiste, el país desarrolló la cura"}</p>}
-      <PanelResumen estado={estado}></PanelResumen>
-      <PanelPais estado={estado} />
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
+      <PanelResumen estado={estado} onAvanzar={avanzar_dia} deshabilitado={estado==null || terminada} mensaje={mensaje}></PanelResumen>
+      <PanelPais estado={estado} />
+
+      {terminada && !finCerrado && <div className="exp-cont-capa">
+        <div className={`exp-cont-fin exp-cont-fin--${estado.resultado}`}>
+          <div className="exp-cont-fin-hoja">
+            <span className="exp-cont-fin-sello">{estado.resultado==="ganada" ? "Caso cerrado" : "Cura hallada"}</span>
+            <p className="exp-cont-fin-texto">{estado.resultado==="ganada"?"¡Has ganado, acabaste con Colombia!" : "Perdiste, el país desarrolló la cura"}</p>
+            <p className="exp-cont-doc-org">Día {estado.dia}</p>
+            <button type="button" className="exp-cont-btn" onClick={() => setFinCerrado(true)}>Ver mapa final</button>
+          </div>
+        </div>
+      </div>}
 
       
           </div>
