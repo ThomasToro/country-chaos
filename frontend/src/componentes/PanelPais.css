@@ -1,0 +1,682 @@
+/* Estilo Expediente Clasificado / Informe Impreso de Laboratorio (INS-COL).
+ * Inspirado en los archivos de Resident Evil y documentos físicos de Papers, Please.
+ * Sin blur, sin neón, sin gradientes genéricos; 100% encapsulado bajo `.exp-pais-*`. */
+
+.exp-pais-capa {
+  --papel: #efe8d8;
+  --papel-claro: #f6f1e5;
+  --papel-kraft: #e2d7be;
+  --tinta: #1d1a16;
+  --tinta-suave: #453d31;
+  --regla: #bfb296;
+  --borde: #2a241d;
+  --sello: #4a5548;
+  --sello-fondo: rgba(74, 85, 72, 0.08);
+  --sombra: 4px 4px 0 rgba(29, 26, 22, 0.28);
+  --serif: Georgia, "Times New Roman", Times, serif;
+  --mono: "Courier New", Courier, monospace;
+
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1000;
+  color: var(--tinta);
+  font-family: var(--mono);
+}
+
+.exp-pais-capa *,
+.exp-pais-capa *::before,
+.exp-pais-capa *::after {
+  box-sizing: border-box;
+}
+
+/* Color del sello de goma según el nivel de alerta */
+.exp-pais-capa--desapercibido {
+  --sello: #4a5548;
+  --sello-fondo: rgba(74, 85, 72, 0.08);
+}
+
+.exp-pais-capa--bajo_riesgo {
+  --sello: #8f5c00;
+  --sello-fondo: rgba(143, 92, 0, 0.09);
+}
+
+.exp-pais-capa--potencialmente_peligroso {
+  --sello: #b43c09;
+  --sello-fondo: rgba(180, 60, 9, 0.1);
+}
+
+.exp-pais-capa--crisis_total {
+  --sello: #a61c1c;
+  --sello-fondo: rgba(166, 28, 28, 0.12);
+}
+
+/* =========================================================================
+ * CARPETA DE EXPEDIENTE LATERAL DERECHA
+ * ========================================================================= */
+
+.exp-pais-carpeta-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 66px;
+  width: 312px;
+  max-width: calc(100vw - 32px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.exp-pais-carpeta-wrap--minimizado {
+  width: auto;
+}
+
+/* Pestaña superior de carpeta manila */
+.exp-pais-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--papel-kraft);
+  border: 1.5px solid var(--borde);
+  border-bottom: none;
+  padding: 4px 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta);
+  position: relative;
+  top: 1.5px;
+  z-index: 2;
+}
+
+.exp-pais-pestana-btn {
+  border: 1px solid var(--borde);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 5px;
+  cursor: pointer;
+}
+
+.exp-pais-pestana-btn:hover {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+/* Hoja principal del expediente */
+.exp-pais-hoja {
+  width: 100%;
+  background: var(--papel);
+  border: 1.5px solid var(--borde);
+  box-shadow: var(--sombra);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 225px);
+  overflow-y: auto;
+}
+
+/* Cabecera del informe con sello de goma */
+.exp-pais-hoja-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--borde);
+}
+
+.exp-pais-doc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-pais-doc-org {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-pais-doc-titulo {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--tinta);
+  line-height: 1.15;
+}
+
+/* Sello de goma rotado */
+.exp-pais-sello {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 2px solid var(--sello);
+  outline: 1px solid var(--sello);
+  outline-offset: -4px;
+  color: var(--sello);
+  background: var(--sello-fondo);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-2.5deg);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Tabla impresa de datos diarios */
+.exp-pais-tabla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--regla);
+  background: var(--papel-claro);
+}
+
+.exp-pais-celda {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-pais-celda + .exp-pais-celda {
+  border-left: 1px solid var(--regla);
+}
+
+.exp-pais-celda-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-pais-celda-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+/* Sección de formulario impreso */
+.exp-pais-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.exp-pais-campo-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dotted var(--regla);
+  padding-bottom: 3px;
+}
+
+.exp-pais-campo-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.exp-pais-campo-val {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Regla análoga de presión social (sin glow ni LEDs) */
+.exp-pais-regla-track {
+  position: relative;
+  height: 11px;
+  background: var(--papel-claro);
+  border: 1px solid var(--borde);
+}
+
+.exp-pais-regla-fill {
+  height: 100%;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.exp-pais-regla-marca {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: var(--borde);
+}
+
+.exp-pais-regla-pie {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tinta);
+  line-height: 1.25;
+}
+
+.exp-pais-regla-estado {
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.exp-pais-regla-umbrales {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+
+/* Checklist de medidas sanitarias activas */
+.exp-pais-medidas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.exp-pais-medida {
+  background: var(--papel-claro);
+  border: 1px solid var(--regla);
+  border-left: 3px solid var(--borde);
+  padding: 5px 8px;
+}
+
+.exp-pais-medida summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.exp-pais-medida summary::-webkit-details-marker {
+  display: none;
+}
+
+.exp-pais-medida-nombre {
+  font-family: var(--serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tinta);
+  line-height: 1.25;
+}
+
+.exp-pais-medida-check {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  margin-right: 4px;
+  color: var(--sello);
+}
+
+.exp-pais-medida-meta {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+.exp-pais-medida-zonas {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--regla);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  line-height: 1.4;
+}
+
+.exp-pais-nota-vacia {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--tinta-suave);
+  font-style: italic;
+}
+
+/* =========================================================================
+ * TIRA INFERIOR DE TELETIPO / PRENSA + HOJA DE ARCHIVO DESPLEGABLE
+ * ========================================================================= */
+
+.exp-pais-inferior {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Hoja desplegable del archivo de partes diarios */
+.exp-pais-archivo {
+  margin-bottom: 6px;
+  max-width: 780px;
+  background: var(--papel);
+  border: 1.5px solid var(--borde);
+  box-shadow: var(--sombra);
+  display: flex;
+  flex-direction: column;
+  max-height: 44vh;
+}
+
+.exp-pais-archivo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 11px;
+  background: var(--papel-kraft);
+  border-bottom: 1.5px solid var(--borde);
+}
+
+.exp-pais-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.exp-pais-tab {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border: 1px solid var(--borde);
+  background: var(--papel-claro);
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.exp-pais-tab:hover {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.exp-pais-tab--activo {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.exp-pais-tab--activo:hover {
+  background: #352e25;
+  color: var(--papel-claro);
+}
+
+.exp-pais-archivo-lista {
+  overflow-y: auto;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exp-pais-entrada {
+  background: var(--papel-claro);
+  border: 1px solid var(--regla);
+  border-left: 3px solid var(--tinta-suave);
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.exp-pais-entrada--deteccion_brote {
+  border-left-color: #8f5c00;
+}
+.exp-pais-entrada--cambio_alerta {
+  border-left-color: #a61c1c;
+}
+.exp-pais-entrada--medida_sanitaria {
+  border-left-color: #2f5d46;
+}
+.exp-pais-entrada--cierre_ruta {
+  border-left-color: #b43c09;
+}
+.exp-pais-entrada--reapertura_ruta {
+  border-left-color: #2f6b3c;
+}
+.exp-pais-entrada--rebeldia_social {
+  border-left-color: #9b1c31;
+}
+.exp-pais-entrada--retroceso_cura {
+  border-left-color: #5b3a70;
+}
+.exp-pais-entrada--cura_completada {
+  border-left-color: #1f5c3e;
+}
+
+.exp-pais-entrada-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.65rem;
+}
+
+.exp-pais-entrada-dia {
+  font-weight: 700;
+  color: var(--tinta);
+  background: var(--papel-kraft);
+  padding: 0 4px;
+  border: 1px solid var(--regla);
+}
+
+.exp-pais-entrada-tipo {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sello);
+}
+
+.exp-pais-entrada-obj {
+  color: var(--tinta-suave);
+}
+
+.exp-pais-entrada-texto {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.85rem;
+  color: var(--tinta);
+  line-height: 1.35;
+}
+
+.exp-pais-entrada-motivo {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+
+.exp-pais-grupo summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: var(--serif);
+  font-size: 0.83rem;
+  color: var(--tinta);
+}
+
+.exp-pais-grupo summary::-webkit-details-marker {
+  display: none;
+}
+
+.exp-pais-grupo-ver {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--tinta-suave);
+  text-decoration: underline;
+}
+
+.exp-pais-grupo-lista {
+  margin: 6px 0 2px;
+  padding: 6px 0 0 16px;
+  border-top: 1px dashed var(--regla);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+
+/* Tira inferior fija tipo teletipo / parte de prensa */
+.exp-pais-teletipo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding-right: 8px;
+  background: var(--papel-claro);
+  border: 1.5px solid var(--borde);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.exp-pais-teletipo-sello {
+  height: 100%;
+  padding: 0 11px;
+  background: var(--sello);
+  color: #faf6ed;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-right: 1.5px solid var(--borde);
+}
+
+.exp-pais-teletipo-ventana {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent 100%
+  );
+}
+
+.exp-pais-teletipo-pista {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: exp-pais-desplazar var(--duracion-ticker, 26s) linear infinite;
+}
+
+.exp-pais-teletipo-ventana:hover .exp-pais-teletipo-pista {
+  animation-play-state: paused;
+}
+
+@keyframes exp-pais-desplazar {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.exp-pais-teletipo-bloque {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.exp-pais-teletipo-item {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  color: var(--tinta);
+}
+
+.exp-pais-teletipo-sep {
+  display: inline-block;
+  margin: 0 18px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--sello);
+}
+
+.exp-pais-teletipo-dia {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sello);
+  margin-right: 7px;
+}
+
+.exp-pais-teletipo-btn {
+  border: 1px solid var(--borde);
+  background: var(--papel-kraft);
+  color: var(--tinta);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.exp-pais-teletipo-btn:hover {
+  background: var(--tinta);
+  color: var(--papel-claro);
+}
+
+.exp-pais-hoja::-webkit-scrollbar,
+.exp-pais-archivo-lista::-webkit-scrollbar {
+  width: 6px;
+}
+
+.exp-pais-hoja::-webkit-scrollbar-thumb,
+.exp-pais-archivo-lista::-webkit-scrollbar-thumb {
+  background: var(--regla);
+}
+
+@media (max-width: 720px) {
+  .exp-pais-carpeta-wrap {
+    width: 268px;
+    right: 10px;
+    bottom: 60px;
+  }
+
+  .exp-pais-inferior {
+    left: 10px;
+    right: 10px;
+  }
+}

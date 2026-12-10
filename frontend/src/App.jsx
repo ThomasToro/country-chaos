@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import MapaJuego from "./componentes/MapaJuego";
 import PanelResumen from "./componentes/PanelResumen";
+import PanelPais from "./componentes/PanelPais";
 
 
 
@@ -64,6 +65,7 @@ function App(){
       {mensaje && <p>{mensaje}</p>}
       {terminada && <p>{estado.resultado==="ganada"?"¡Has ganado, acabaste con Colombia!" : "Perdiste, el país desarrolló la cura"}</p>}
       <PanelResumen estado={estado}></PanelResumen>
+      <PanelPais estado={estado} />
       <MapaJuego ciudades={ciudades} rutas={rutas} estado={estado} />
 
       
