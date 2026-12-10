@@ -1,6 +1,8 @@
 # Consultas Cypher del árbol de mutaciones: nodos Mutacion, Atributo y TipoAgente y sus relaciones
 # Todo va con MERGE para poder cargar el árbol varias veces sin duplicar nada
 
+import json
+import redis
 from app.comun import conexiones
 
 BD = "neo4j"
@@ -157,7 +159,22 @@ def obtener_adquiridas(enfermedad_id):
     return [r.data() for r in records]
 
 
+TTL_DISPONIBLES = 300
+
+def _clave_disponibles(enfermedad_id):
+    return f"mutaciones:disponibles:{enfermedad_id}"
+
+
 def obtener_disponibles(enfermedad_id):
+    # Primero Redis; si no está, Neo4j y se guarda en Redis. Si Redis falla, se sigue con Neo4j.
+    clave = _clave_disponibles(enfermedad_id)
+    try:
+        en_cache = conexiones.cliente_redis.get(clave)
+    except redis.RedisError:
+        en_cache = None
+    if en_cache is not None:
+        return json.loads(en_cache)
+
     records = _correr(
         """
         MATCH (e:Enfermedad {id: $enfermedad_id})-[:ES_DE_TIPO]->(:TipoAgente)<-[:APLICA_A]-(m:Mutacion)
@@ -170,7 +187,13 @@ def obtener_disponibles(enfermedad_id):
         """,
         enfermedad_id=enfermedad_id,
     )
-    return [r.data() for r in records]
+    disponibles = [r.data() for r in records]
+
+    try:
+        conexiones.cliente_redis.setex(clave, TTL_DISPONIBLES, json.dumps(disponibles))
+    except redis.RedisError:
+        pass
+    return disponibles
 
 
 def registrar_compra(enfermedad_id, codigo, dia, costo):
@@ -184,6 +207,7 @@ def registrar_compra(enfermedad_id, codigo, dia, costo):
         """,
         enfermedad_id=enfermedad_id, codigo=codigo, dia=dia, costo=costo,
     )
+    invalidar_disponibles(enfermedad_id)
     return records[0]["puntos"]
 
 #PostgreSQL: enfermedades
@@ -230,3 +254,19 @@ def sumar_puntos(enfermedad_id, ganados, por_muertes):
         enfermedad_id=enfermedad_id, ganados=ganados, por_muertes=por_muertes,
     )
     return records[0]["puntos"]
+
+
+def invalidar_disponibles(enfermedad_id):
+    try:
+        conexiones.cliente_redis.delete(_clave_disponibles(enfermedad_id))
+    except redis.RedisError:
+        pass
+
+
+def invalidar_todos_los_disponibles():
+    # al recargar el árbol cambian costos y efectos: se borra la caché de todas las enfermedades
+    try:
+        for clave in conexiones.cliente_redis.scan_iter(match="mutaciones:disponibles:*"):
+            conexiones.cliente_redis.delete(clave)
+    except redis.RedisError:
+        pass

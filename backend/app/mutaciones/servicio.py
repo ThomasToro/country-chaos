@@ -92,6 +92,7 @@ def cargar_arbol_desde_csv() -> ResumenCarga:
 
     repositorio.crear_restricciones()
     repositorio.cargar_arbol(datos)
+    repositorio.invalidar_todos_los_disponibles()
 
     esperado = {
         "Mutacion": len(datos["mutaciones"]),
@@ -252,3 +253,9 @@ def sumar_puntos_dia(enfermedad_id: str, muertes_totales: int, eventos: EventosD
 
     disponibles = repositorio.sumar_puntos(enfermedad_id, ganados, por_muertes)
     return ganados, disponibles
+
+
+def obtener_atributos(enfermedad_id: str) -> dict[str, int]:
+    """Contrato con el motor y con el país: los 11 atributos actuales (base + mutaciones, entre 0 y 100)"""
+    _, _, atributos = _leer_enfermedad(enfermedad_id)
+    return atributos
